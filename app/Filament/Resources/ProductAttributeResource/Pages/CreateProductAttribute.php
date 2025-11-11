@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Filament\Resources\ProductAttributeResource\Pages;
+
+use App\Filament\Resources\ProductAttributeResource;
+use Filament\Resources\Pages\CreateRecord;
+
+class CreateProductAttribute extends CreateRecord
+{
+    protected static string $resource = ProductAttributeResource::class;
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
+
+    protected function getCreatedNotificationTitle(): ?string
+    {
+        return 'ویژگی محصول با موفقیت ایجاد شد';
+    }
+}

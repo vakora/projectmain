@@ -1,0 +1,560 @@
+/* resources/css/filament/admin/theme.css */
+
+@font-face {
+    font-family: VazirmantnBold;
+    src: url(../../fonts/vazirmatn/Vazirmatn-Bold.woff2) format("truetype");
+}
+
+@font-face {
+    font-family: VazirmantnRegular;
+    src: url(../../fonts/vazirmatn/Vazirmatn-Regular.woff2) format("truetype");
+}
+
+/* ✅ Apply Vazirmatn font globally */
+@layer base {
+    * {
+        font-family: 'VazirmantnRegular', sans-serif;
+    }
+
+    /* Persian number support */
+    body {
+        font-feature-settings: 'ss01' on;
+    }
+}
+
+/* ✅ Custom color overrides */
+@layer components {
+    /* Primary brand color customization - Modern Green */
+    .fi-primary {
+        --primary-50: 236 253 245;
+        --primary-100: 209 250 229;
+        --primary-200: 167 243 208;
+        --primary-300: 110 231 183;
+        --primary-400: 52 211 153;
+        --primary-500: 16 185 129;
+        --primary-600: 5 150 105;
+        --primary-700: 4 120 87;
+        --primary-800: 6 95 70;
+        --primary-900: 6 78 59;
+    }
+
+    /* Better RTL spacing for Persian text */
+    [dir="rtl"] .fi-sidebar-nav-item {
+        padding-right: 1rem;
+        padding-left: 0.5rem;
+    }
+
+    /* Improve readability for Persian */
+    [dir="rtl"] {
+        letter-spacing: 0.01em;
+        line-height: 1.8;
+    }
+
+    /* Custom scrollbar for RTL */
+    [dir="rtl"] ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    [dir="rtl"] ::-webkit-scrollbar-track {
+        background: rgb(var(--gray-100));
+    }
+
+    [dir="rtl"] ::-webkit-scrollbar-thumb {
+        background: rgb(var(--gray-400));
+        border-radius: 4px;
+    }
+
+    [dir="rtl"] ::-webkit-scrollbar-thumb:hover {
+        background: rgb(var(--gray-500));
+    }
+}
+
+/* ====================================================== */
+/* ✅ MODERN SIDEBAR STYLING - LIGHT MODE */
+/* ====================================================== */
+@layer components {
+    /* Sidebar container - Light gradient background */
+    .fi-sidebar {
+        background: linear-gradient(180deg,
+            rgb(249 250 251) 0%,
+            rgb(243 244 246) 100%
+        );
+        border-left: 1px solid rgb(229 231 235);
+        box-shadow: -2px 0 8px rgba(0, 0, 0, 0.02);
+    }
+
+    /* Sidebar header branding */
+    .fi-sidebar-header {
+        background: linear-gradient(135deg,
+            rgb(16 185 129) 0%,
+            rgb(5 150 105) 100%
+        );
+        padding: 1.5rem 1rem;
+        margin-bottom: 1rem;
+        border-radius: 0 0 1rem 1rem;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+    }
+
+    .fi-sidebar-header .fi-logo {
+        filter: brightness(0) invert(1);
+        transition: transform 0.3s ease;
+    }
+
+    .fi-sidebar-header .fi-logo:hover {
+        transform: scale(1.05);
+    }
+
+    /* Navigation items - Modern cards style */
+    .fi-sidebar-nav {
+        padding: 0.5rem;
+    }
+
+    .fi-sidebar-nav-item {
+        margin-bottom: 0.25rem;
+        border-radius: 0.75rem;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Hover effect */
+    .fi-sidebar-nav-item:hover {
+        background: linear-gradient(90deg,
+            rgba(16, 185, 129, 0.08) 0%,
+            rgba(16, 185, 129, 0.04) 100%
+        );
+        transform: translateX(-3px);
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.1);
+    }
+
+    /* Active state - Beautiful gradient */
+    .fi-sidebar-nav-item.active,
+    .fi-sidebar-nav-item[aria-current="page"] {
+        background: linear-gradient(90deg,
+            rgb(16 185 129) 0%,
+            rgb(5 150 105) 100%
+        );
+        color: white;
+        font-family: 'VazirmantnBold', sans-serif;
+        font-weight: 700;
+        box-shadow:
+            0 4px 12px rgba(16, 185, 129, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .fi-sidebar-nav-item.active::before,
+    .fi-sidebar-nav-item[aria-current="page"]::before {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 4px;
+        height: 70%;
+        background: rgba(255, 255, 255, 0.6);
+        border-radius: 2px 0 0 2px;
+    }
+
+    /* Active item icon color */
+    .fi-sidebar-nav-item.active .fi-sidebar-nav-item-icon,
+    .fi-sidebar-nav-item[aria-current="page"] .fi-sidebar-nav-item-icon {
+        color: white;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+    }
+
+    /* Active item label color */
+    .fi-sidebar-nav-item.active .fi-sidebar-nav-item-label,
+    .fi-sidebar-nav-item[aria-current="page"] .fi-sidebar-nav-item-label {
+        color: white;
+        font-weight: 700;
+    }
+
+    /* Navigation group headers */
+    .fi-sidebar-nav-group-label {
+        color: rgb(107 114 128);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.75rem 1rem 0.5rem;
+        margin-top: 1rem;
+    }
+
+    /* Icon styling */
+    .fi-sidebar-nav-item-icon {
+        transition: all 0.2s ease;
+        margin-left: 0.75rem;
+    }
+
+    .fi-sidebar-nav-item:hover .fi-sidebar-nav-item-icon {
+        color: rgb(16 185 129);
+        transform: scale(1.1);
+    }
+
+    /* Badge/Counter styling */
+    .fi-sidebar-nav-item-badge {
+        background: linear-gradient(135deg,
+            rgb(239 68 68) 0%,
+            rgb(220 38 38) 100%
+        );
+        color: white;
+        border-radius: 9999px;
+        padding: 0.125rem 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+    }
+
+    /* Collapsible group indicators */
+    .fi-sidebar-nav-group-button {
+        border-radius: 0.75rem;
+        transition: all 0.2s ease;
+    }
+
+    .fi-sidebar-nav-group-button:hover {
+        background: rgba(16, 185, 129, 0.05);
+    }
+
+    /* User menu at bottom */
+    .fi-sidebar-user-menu {
+        margin-top: auto;
+        padding: 1rem;
+        border-top: 1px solid rgb(229 231 235);
+        background: rgba(249, 250, 251, 0.8);
+        backdrop-filter: blur(10px);
+    }
+
+    .fi-sidebar-user-menu-button {
+        border-radius: 0.75rem;
+        transition: all 0.2s ease;
+        padding: 0.75rem;
+    }
+
+    .fi-sidebar-user-menu-button:hover {
+        background: rgba(16, 185, 129, 0.08);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(16, 185, 129, 0.1);
+    }
+}
+
+/* ====================================================== */
+/* ✅ DARK MODE SIDEBAR STYLING */
+/* ====================================================== */
+@layer components {
+    .dark {
+        --gray-50: 249 250 251;
+        --gray-100: 243 244 246;
+        --gray-200: 229 231 235;
+        --gray-300: 209 213 219;
+        --gray-400: 156 163 175;
+        --gray-500: 107 114 128;
+        --gray-600: 75 85 99;
+        --gray-700: 55 65 81;
+        --gray-800: 31 41 55;
+        --gray-900: 17 24 39;
+        --gray-950: 3 7 18;
+    }
+
+    /* Custom dark mode background */
+    .dark .fi-body {
+        background-color: rgb(15 23 42);
+    }
+
+    /* Dark sidebar - Deep gradient */
+    .dark .fi-sidebar {
+        background: linear-gradient(180deg,
+            rgb(30 41 59) 0%,
+            rgb(15 23 42) 100%
+        );
+        border-left: 1px solid rgb(51 65 85);
+        box-shadow: -2px 0 16px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Dark mode sidebar header */
+    .dark .fi-sidebar-header {
+        background: linear-gradient(135deg,
+            rgb(16 185 129) 0%,
+            rgb(5 150 105) 100%
+        );
+        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25);
+    }
+
+    /* Dark mode navigation items */
+    .dark .fi-sidebar-nav-item {
+        color: rgb(203 213 225);
+    }
+
+    .dark .fi-sidebar-nav-item:hover {
+        background: linear-gradient(90deg,
+            rgba(16, 185, 129, 0.15) 0%,
+            rgba(16, 185, 129, 0.08) 100%
+        );
+        box-shadow: 0 2px 12px rgba(16, 185, 129, 0.2);
+    }
+
+    /* Dark mode active state - Glowing effect */
+    .dark .fi-sidebar-nav-item.active,
+    .dark .fi-sidebar-nav-item[aria-current="page"] {
+        background: linear-gradient(90deg,
+            rgb(16 185 129) 0%,
+            rgb(5 150 105) 100%
+        );
+        box-shadow:
+            0 0 20px rgba(16, 185, 129, 0.4),
+            0 4px 16px rgba(16, 185, 129, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    /* Dark mode group labels */
+    .dark .fi-sidebar-nav-group-label {
+        color: rgb(148 163 184);
+    }
+
+    /* Dark mode user menu */
+    .dark .fi-sidebar-user-menu {
+        border-top: 1px solid rgb(51 65 85);
+        background: rgba(30, 41, 59, 0.9);
+    }
+
+    .dark .fi-sidebar-user-menu-button:hover {
+        background: rgba(16, 185, 129, 0.15);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+    }
+
+    /* Dark mode scrollbar */
+    .dark ::-webkit-scrollbar-track {
+        background: rgb(30 41 59);
+    }
+
+    .dark ::-webkit-scrollbar-thumb {
+        background: rgb(71 85 105);
+    }
+
+    .dark ::-webkit-scrollbar-thumb:hover {
+        background: rgb(100 116 139);
+    }
+}
+
+/* ====================================================== */
+/* ✅ CUSTOM ANIMATIONS & UTILITIES */
+/* ====================================================== */
+@layer utilities {
+    .animate-fade-in {
+        animation: fadeIn 0.3s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Slide in from right (RTL) */
+    .animate-slide-in-rtl {
+        animation: slideInRTL 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes slideInRTL {
+        from {
+            opacity: 0;
+            transform: translateX(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    /* Pulse animation for notifications */
+    .animate-pulse-glow {
+        animation: pulseGlow 2s infinite;
+    }
+
+    @keyframes pulseGlow {
+        0%, 100% {
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+        }
+        50% {
+            box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+        }
+    }
+
+    /* Smooth hover lift */
+    .hover-lift {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Glassmorphism effect */
+    .glass-effect {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .dark .glass-effect {
+        background: rgba(30, 41, 59, 0.8);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(51, 65, 85, 0.5);
+    }
+}
+
+/* ====================================================== */
+/* ✅ ADDITIONAL MODERN TOUCHES */
+/* ====================================================== */
+@layer components {
+    /* Smooth page transitions */
+    .fi-main {
+        animation: fadeIn 0.3s ease-in-out;
+    }
+
+    /* Modern form inputs */
+    .fi-input,
+    .fi-select {
+        transition: all 0.2s ease;
+        border-radius: 0.5rem;
+    }
+
+    .fi-input:focus,
+    .fi-select:focus {
+        border-color: rgb(16 185 129);
+        box-shadow:
+            0 0 0 3px rgba(16, 185, 129, 0.1),
+            0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Modern buttons */
+    .fi-btn-primary {
+        background: linear-gradient(135deg,
+            rgb(16 185 129) 0%,
+            rgb(5 150 105) 100%
+        );
+        box-shadow:
+            0 4px 12px rgba(16, 185, 129, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        transition: all 0.2s ease;
+    }
+
+    .fi-btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow:
+            0 6px 16px rgba(16, 185, 129, 0.4),
+            inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .fi-btn-primary:active {
+        transform: translateY(0);
+        box-shadow:
+            0 2px 8px rgba(16, 185, 129, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    /* Card modern styling */
+    .fi-section,
+    .fi-card {
+        border-radius: 1rem;
+        box-shadow:
+            0 1px 3px rgba(0, 0, 0, 0.05),
+            0 1px 2px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+    }
+
+    .fi-section:hover,
+    .fi-card:hover {
+        box-shadow:
+            0 4px 12px rgba(0, 0, 0, 0.08),
+            0 2px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Modern table styling */
+    .fi-table {
+        border-radius: 0.75rem;
+        overflow: hidden;
+    }
+
+    .fi-table thead {
+        background: linear-gradient(180deg,
+            rgb(249 250 251) 0%,
+            rgb(243 244 246) 100%
+        );
+    }
+
+    .dark .fi-table thead {
+        background: linear-gradient(180deg,
+            rgb(30 41 59) 0%,
+            rgb(15 23 42) 100%
+        );
+    }
+
+    .fi-table tbody tr {
+        transition: background-color 0.15s ease;
+    }
+
+    .fi-table tbody tr:hover {
+        background: rgba(16, 185, 129, 0.03);
+    }
+
+    .dark .fi-table tbody tr:hover {
+        background: rgba(16, 185, 129, 0.08);
+    }
+
+    /* Badge modern styling */
+    .fi-badge {
+        border-radius: 9999px;
+        padding: 0.25rem 0.75rem;
+        font-weight: 600;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Toast/Notification modern styling */
+    .fi-notification {
+        border-radius: 0.75rem;
+        box-shadow:
+            0 10px 25px rgba(0, 0, 0, 0.15),
+            0 4px 10px rgba(0, 0, 0, 0.1);
+        backdrop-filter: blur(10px);
+    }
+}
+
+/* ====================================================== */
+/* ✅ RESPONSIVE SIDEBAR FOR MOBILE */
+/* ====================================================== */
+@media (max-width: 768px) {
+    .fi-sidebar {
+        box-shadow: 2px 0 16px rgba(0, 0, 0, 0.1);
+    }
+
+    .dark .fi-sidebar {
+        box-shadow: 2px 0 24px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Mobile sidebar slide animation */
+    .fi-sidebar-open {
+        animation: slideInRTL 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
+
+/* ====================================================== */
+/* ✅ PRINT STYLES */
+/* ====================================================== */
+@media print {
+    .fi-sidebar,
+    .fi-topbar,
+    .fi-footer {
+        display: none;
+    }
+
+    .fi-main {
+        margin: 0;
+        padding: 0;
+    }
+}
