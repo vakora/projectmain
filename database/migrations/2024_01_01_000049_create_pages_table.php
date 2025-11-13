@@ -17,7 +17,8 @@ return new class extends Migration
             $table->string('slug', 500)->unique();
             $table->text('content')->nullable();
             $table->text('excerpt')->nullable();
-            $table->string('featured_image', 500)->nullable();
+            $table->unsignedBigInteger('featured_image')->nullable();
+            $table->json('galleries', 500)->nullable();
             $table->string('template', 100)->default('default');
             $table->string('status', 50)->default('draft');
             $table->timestamp('published_at')->nullable();

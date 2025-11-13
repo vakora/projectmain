@@ -35,6 +35,7 @@ class ImportProductFeatures extends Command
         }
 
         try {
+
             $batchSize = (int) $this->option('batch-size');
 
             $this->info('تست اتصال به WooCommerce API...');
@@ -42,6 +43,7 @@ class ImportProductFeatures extends Command
                 $this->error('❌ اتصال به WooCommerce API برقرار نشد. اطلاعات احراز هویت را بررسی کنید.');
                 return Command::FAILURE;
             }
+
             $this->info('✅ اتصال موفقیت‌آمیز!');
             $this->newLine();
 

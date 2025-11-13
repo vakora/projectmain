@@ -4,7 +4,6 @@ namespace App\Livewire;
 
 use Livewire\Component;
 use Livewire\WithFileUploads;
-use Livewire\Attributes\On;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use App\Models\MediaContainer;
 use Filament\Notifications\Notification;
@@ -21,23 +20,20 @@ class MediaPickerModal extends Component
     public $acceptedFileTypes = [];
     public $canUpload = true;
 
-    // State
     public $selectedMedia = [];
     public $search = '';
     public $selectedCollection = 'all';
     public $selectedMimeType = 'all';
     public $sortBy = 'latest';
-    public $viewMode = 'grid'; // grid or list
+    public $showFilters = false;
 
-    // Upload
     public $uploadFiles = [];
     public $uploadCollection = 'gallery';
     public $showUploadForm = false;
 
-    // Detail sidebar
-    public $showDetailSidebar = false;
     public $detailMediaId = null;
-    public $editingMedia = null;
+
+    protected $listeners = ['refreshMediaLibrary' => '$refresh'];
 
     public function mount($pickerKey, $isMultiple = true, $collection = null, $maxItems = null, $acceptedFileTypes = [], $canUpload = true, $initialState = null)
     {
@@ -54,22 +50,44 @@ class MediaPickerModal extends Component
         }
 
         if ($initialState) {
-            $this->selectedMedia = $isMultiple && is_array($initialState)
-                ? $initialState
-                : (!$isMultiple && !is_array($initialState) ? [$initialState] : []);
+            // Decode JSON if needed
+            if (is_string($initialState)) {
+                $decoded = json_decode($initialState, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $initialState = $decoded;
+                }
+            }
+
+            // Normalize
+            if ($isMultiple && is_array($initialState)) {
+                $this->selectedMedia = collect($initialState)
+                    ->flatten()
+                    ->filter(fn($id) => !empty($id) && is_numeric($id))
+                    ->map(fn($id) => (int) $id)
+                    ->unique()
+                    ->values()
+                    ->toArray();
+            } elseif (!$isMultiple && !is_array($initialState)) {
+                $this->selectedMedia = [$initialState];
+            }
         }
     }
 
     public function toggleMediaSelection($mediaId)
     {
+        $mediaId = (int) $mediaId;
+
         if ($this->isMultiple) {
             if (in_array($mediaId, $this->selectedMedia)) {
                 $this->selectedMedia = array_values(array_diff($this->selectedMedia, [$mediaId]));
+                if (empty($this->selectedMedia)) {
+                    $this->detailMediaId = null;
+                }
             } else {
                 if ($this->maxItems && count($this->selectedMedia) >= $this->maxItems) {
                     Notification::make()
                         ->warning()
-                        ->title('Maximum ' . $this->maxItems . ' items allowed')
+                        ->title('حداکثر ' . $this->maxItems . ' مورد مجاز است')
                         ->send();
                     return;
                 }
@@ -77,18 +95,19 @@ class MediaPickerModal extends Component
             }
         } else {
             $this->selectedMedia = [$mediaId];
-            $this->selectMedia();
+            $this->detailMediaId = $mediaId;
         }
     }
 
-    public function removeSelection($mediaId)
+    public function toggleFilters()
     {
-        $this->selectedMedia = array_values(array_diff($this->selectedMedia, [$mediaId]));
+        $this->showFilters = !$this->showFilters;
     }
 
     public function clearSelection()
     {
         $this->selectedMedia = [];
+        $this->detailMediaId = null;
     }
 
     public function selectMedia()
@@ -96,25 +115,32 @@ class MediaPickerModal extends Component
         if (empty($this->selectedMedia)) {
             Notification::make()
                 ->warning()
-                ->title('No media selected')
+                ->title('هیچ رسانه‌ای انتخاب نشده است')
                 ->send();
             return;
         }
 
-        $selectedData = $this->isMultiple ? $this->selectedMedia : $this->selectedMedia[0];
+        // Ensure integers
+        $selectedData = array_map('intval', $this->selectedMedia);
+        $selectedData = $this->isMultiple ? $selectedData : $selectedData[0];
 
+        // Dispatch event to parent component
+        $this->dispatch('media-selected-' . $this->pickerKey, media: $selectedData);
+
+        // Notify success
         Notification::make()
             ->success()
-            ->title('Media selected successfully')
+            ->title('رسانه با موفقیت انتخاب شد')
             ->send();
 
-        $this->dispatch('media-selected-' . $this->pickerKey, media: $selectedData);
-        $this->reset(['selectedMedia', 'search', 'showDetailSidebar', 'detailMediaId']);
+        // Close modal using Filament's built-in method
+        $this->dispatch('close-modal', id: 'browse');
     }
 
     public function toggleUploadForm()
     {
         $this->showUploadForm = !$this->showUploadForm;
+        $this->uploadFiles = [];
     }
 
     public function uploadMedia()
@@ -136,72 +162,60 @@ class MediaPickerModal extends Component
 
         Notification::make()
             ->success()
-            ->title('Media uploaded successfully')
+            ->title('رسانه با موفقیت آپلود شد')
+            ->body(count($uploadedIds) . ' فایل آپلود شد')
             ->send();
 
         $this->reset(['uploadFiles', 'showUploadForm']);
 
-        // Auto-select uploaded media
         if ($this->isMultiple) {
             foreach ($uploadedIds as $id) {
                 if (!$this->maxItems || count($this->selectedMedia) < $this->maxItems) {
-                    $this->selectedMedia[] = $id;
+                    if (!in_array($id, $this->selectedMedia)) {
+                        $this->selectedMedia[] = $id;
+                    }
                 }
             }
         } else {
             $this->selectedMedia = [$uploadedIds[0]];
-            $this->selectMedia();
+            $this->detailMediaId = $uploadedIds[0];
         }
+
+        $this->dispatch('refreshMediaLibrary');
     }
 
-    public function showMediaDetail($mediaId)
+    public function deleteMedia($mediaId)
     {
-        $this->detailMediaId = $mediaId;
-        $this->editingMedia = Media::find($mediaId);
-        $this->showDetailSidebar = true;
-    }
+        try {
+            $media = Media::findOrFail($mediaId);
+            $media->delete();
 
-    public function closeDetailSidebar()
-    {
-        $this->showDetailSidebar = false;
-        $this->detailMediaId = null;
-        $this->editingMedia = null;
-    }
+            $this->selectedMedia = array_values(array_diff($this->selectedMedia, [$mediaId]));
 
-    public function updateMediaDetails()
-    {
-        if (!$this->editingMedia) {
-            return;
+            if ($this->detailMediaId == $mediaId) {
+                $this->detailMediaId = null;
+            }
+
+            Notification::make()
+                ->success()
+                ->title('رسانه با موفقیت حذف شد')
+                ->send();
+
+            $this->dispatch('refreshMediaLibrary');
+        } catch (\Exception $e) {
+            Notification::make()
+                ->danger()
+                ->title('خطا در حذف رسانه')
+                ->body($e->getMessage())
+                ->send();
         }
-
-        $this->validate([
-            'editingMedia.name' => 'required|max:255',
-        ]);
-
-        $media = Media::find($this->editingMedia->id);
-        $media->name = $this->editingMedia->name;
-
-        if (isset($this->editingMedia->custom_properties['alt'])) {
-            $media->setCustomProperty('alt', $this->editingMedia->custom_properties['alt']);
-        }
-
-        if (isset($this->editingMedia->custom_properties['description'])) {
-            $media->setCustomProperty('description', $this->editingMedia->custom_properties['description']);
-        }
-
-        $media->save();
-
-        Notification::make()
-            ->success()
-            ->title('Media updated successfully')
-            ->send();
-
-        $this->closeDetailSidebar();
     }
 
     public function getMediaItemsProperty(): Collection
     {
-        $query = Media::query()->orderBy('created_at', $this->sortBy === 'latest' ? 'desc' : 'asc');
+        $query = Media::query()
+            ->where('collection_name', '!=', 'temp_upload')
+            ->orderBy('created_at', $this->sortBy === 'latest' ? 'desc' : 'asc');
 
         if (!empty($this->search)) {
             $query->where(function ($q) {
@@ -239,11 +253,17 @@ class MediaPickerModal extends Component
     public function getCollectionsProperty(): Collection
     {
         return Media::query()
+            ->where('collection_name', '!=', 'temp_upload')
             ->select('collection_name')
             ->distinct()
             ->orderBy('collection_name')
             ->pluck('collection_name', 'collection_name')
-            ->prepend('All Collections', 'all');
+            ->prepend('همه مجموعه‌ها', 'all');
+    }
+
+    public function getDetailMediaProperty()
+    {
+        return $this->detailMediaId ? Media::find($this->detailMediaId) : null;
     }
 
     public function render()
@@ -251,6 +271,7 @@ class MediaPickerModal extends Component
         return view('livewire.media-picker-modal', [
             'mediaItems' => $this->mediaItems,
             'collections' => $this->collections,
+            'detailMedia' => $this->detailMedia,
         ]);
     }
 }

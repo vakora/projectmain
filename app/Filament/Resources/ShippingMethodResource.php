@@ -61,7 +61,7 @@ class ShippingMethodResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'مدیریت فروش';
+        return 'مدیریت فروشگاه';
     }
     public static function getNavigationIcon(): ?string
     {

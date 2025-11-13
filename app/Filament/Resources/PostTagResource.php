@@ -38,7 +38,7 @@ class PostTagResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'محتوا';
+        return 'مدیریت محتوا';
     }
 
     public static function form(Schema $form): Schema

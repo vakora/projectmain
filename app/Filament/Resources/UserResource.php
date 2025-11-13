@@ -7,7 +7,6 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\RelationManagers;
 use App\Models\User;
-use App\Models\UserGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Schemas\Components\Grid;
@@ -16,15 +15,9 @@ use Filament\Schemas\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Set;
-use Filament\Forms\Get;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Schemas\Components\Split;
 use Filament\Infolists\Components\TextEntry;
-
-use Filament\Infolists\Infolist;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables;
@@ -32,7 +25,8 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Actions\EditAction;
-use Filament\Schemas\Components\Flex;
+use Filament\Actions\ExportAction;
+use Filament\Actions\ExportBulkAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -56,7 +50,7 @@ class UserResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $recordTitleAttribute = 'email';
+    protected static ?string $recordTitleAttribute = 'name';
 
     public static function getNavigationIcon(): ?string
     {
@@ -80,13 +74,40 @@ class UserResource extends Resource
                 Grid::make(12)
                     ->columnSpan('full')
                     ->schema([
-                        // Left Column (8/12) - Main Content
                         Group::make()
                             ->columnSpan(['default' => 12, 'md' => 8])
                             ->schema([
                                 Section::make('اطلاعات هویتی')
                                     ->description('نام کاربری، ایمیل، شماره تماس و رمز عبور')
                                     ->schema([
+
+                                        FileUpload::make('avatar')
+                                            ->label('تصویر پروفایل')
+                                            ->directory('user_attachments/avatars')
+                                            ->image()
+                                            ->columnSpanFull()
+                                            ->maxSize(1024)
+                                            ->avatar()
+                                            ->helperText('حداکثر حجم: 1 مگابایت')
+                                            ->validationMessages([
+                                                'max' => 'حجم فایل نباید بیشتر از 1 مگابایت باشد.',
+                                                'image' => 'فایل باید تصویر باشد.',
+                                            ]),
+
+                                        TextInput::make('first_name')
+                                            ->label('نام')
+                                            ->maxLength(100)
+                                            ->validationMessages([
+                                                'max' => ':attribute نباید بیشتر از :max کاراکتر باشد.',
+                                            ]),
+
+                                        TextInput::make('last_name')
+                                            ->label('نام خانوادگی')
+                                            ->maxLength(100)
+                                            ->validationMessages([
+                                                'max' => ':attribute نباید بیشتر از :max کاراکتر باشد.',
+                                            ]),
+
                                         TextInput::make('username')
                                             ->label('نام کاربری')
                                             ->maxLength(100)
@@ -144,19 +165,8 @@ class UserResource extends Resource
                                                 'max' => ':attribute نباید بیشتر از :max کاراکتر باشد.',
                                             ]),
 
-                                        FileUpload::make('avatar')
-                                            ->label('تصویر پروفایل')
-                                            ->directory('user_attachments/avatars')
-                                            ->image()
-                                            ->maxSize(1024)
-                                            ->avatar()
-                                            ->helperText('حداکثر حجم: 1 مگابایت')
-                                            ->validationMessages([
-                                                'max' => 'حجم فایل نباید بیشتر از 1 مگابایت باشد.',
-                                                'image' => 'فایل باید تصویر باشد.',
-                                            ]),
                                     ])
-                                    ->columns(3),
+                                    ->columns(2),
 
                                 Section::make('وضعیت و دسترسی')
                                     ->description('نوع کاربر، وضعیت و محدودیت‌های خرید')
@@ -204,10 +214,9 @@ class UserResource extends Resource
                                             ->helperText('آیا این کاربر به عنوان شخص حقوقی ثبت شده است؟')
                                             ->inline(false),
                                     ])
-                                    ->columns(4),
+                                    ->columns(2),
                             ]),
 
-                        // Right Column (4/12) - Sidebar
                         Group::make()
                             ->columnSpan(['default' => 12, 'md' => 4])
                             ->schema([
@@ -215,13 +224,13 @@ class UserResource extends Resource
                                     ->schema([
                                         DatePicker::make('email_verified_at')
                                             ->label('تاریخ تایید ایمیل')
-
+                                            ->jalali()
                                             ->native(false)
                                             ->helperText('اگر خالی باشد، ایمیل تایید نشده است.'),
 
                                         DatePicker::make('phone_verified_at')
                                             ->label('تاریخ تایید شماره تلفن')
-
+                                            ->jalali()
                                             ->native(false)
                                             ->helperText('اگر خالی باشد، شماره تلفن تایید نشده است.'),
 
@@ -232,7 +241,7 @@ class UserResource extends Resource
 
                                         DatePicker::make('shahkar_verification_date')
                                             ->label('تاریخ تایید شاهکار')
-
+                                            ->jalali()
                                             ->native(false)
                                             ->helperText('تاریخی که تایید شاهکار انجام شده است.'),
 
@@ -248,7 +257,7 @@ class UserResource extends Resource
                                             ->native(false)
                                             ->helperText('وضعیت درخواست تبدیل به کاربر حقوقی.'),
                                     ])
-                                    ->columns(2),
+                                    ->columns(1),
                             ]),
                     ]),
             ]);
@@ -275,16 +284,36 @@ class UserResource extends Resource
                     ->defaultImageUrl(url('/images/default_avatar.png'))
                     ->toggleable(),
 
+                TextColumn::make('full_name')
+                    ->label('نام و نام خانوادگی')
+                    ->searchable(['first_name', 'last_name'])
+                    ->sortable()
+                    ->weight('bold')
+                    ->description(fn($record) => $record->username)
+                    ->toggleable(),
+
                 TextColumn::make('email')
                     ->label('ایمیل')
                     ->searchable()
                     ->sortable()
-                    ->weight('bold'),
+                    ->copyable()
+                    ->toggleable(),
 
                 TextColumn::make('phone')
                     ->label('شماره تلفن')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->copyable()
+                    ->toggleable(),
+
+                TextColumn::make('groups.name')
+                    ->label('گروه‌ها')
+                    ->badge()
+                    ->color('info')
+                    ->separator(',')
+                    ->limitList(2)
+                    ->searchable()
+                    ->toggleable(),
 
                 TextColumn::make('user_type')
                     ->label('نوع کاربر')
@@ -303,7 +332,8 @@ class UserResource extends Resource
                         'legal_customer' => 'info',
                         default => 'success',
                     })
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('status')
                     ->label('وضعیت')
@@ -322,38 +352,39 @@ class UserResource extends Resource
                         'suspended' => 'warning',
                         default => 'gray',
                     })
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 IconColumn::make('email_verified_at')
-                    ->label('تایید ایمیل')
+                    ->label('ایمیل')
                     ->boolean()
                     ->trueIcon('heroicon-o-check-circle')
                     ->falseIcon('heroicon-o-x-circle')
                     ->trueColor('success')
                     ->falseColor('danger')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 IconColumn::make('phone_verified_at')
-                    ->label('تایید تلفن')
+                    ->label('تلفن')
                     ->boolean()
                     ->trueIcon('heroicon-o-check-circle')
                     ->falseIcon('heroicon-o-x-circle')
                     ->trueColor('success')
                     ->falseColor('danger')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
 
                 TextColumn::make('last_login_at')
                     ->label('آخرین ورود')
-                    ->dateTime('Y/m/d H:i')
-
+                    ->jalaliDateTime('Y/m/d H:i')
                     ->sortable()
                     ->placeholder('تاکنون وارد نشده')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
                     ->label('تاریخ ثبت')
-                    ->dateTime('Y/m/d H:i')
-
+                    ->jalaliDateTime('Y/m/d H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -379,6 +410,15 @@ class UserResource extends Resource
                     ])
                     ->native(false),
 
+                // ✅ فیلتر جدید: جستجو بر اساس گروه کاربری
+                SelectFilter::make('groups')
+                    ->label('گروه کاربری')
+                    ->relationship('groups', 'name')
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->native(false),
+
                 TernaryFilter::make('email_verified_at')
                     ->label('تایید ایمیل')
                     ->placeholder('همه')
@@ -389,6 +429,16 @@ class UserResource extends Resource
                         false: fn(Builder $query) => $query->whereNull('email_verified_at'),
                     ),
 
+                TernaryFilter::make('phone_verified_at')
+                    ->label('تایید تلفن')
+                    ->placeholder('همه')
+                    ->trueLabel('تایید شده')
+                    ->falseLabel('تایید نشده')
+                    ->queries(
+                        true: fn(Builder $query) => $query->whereNotNull('phone_verified_at'),
+                        false: fn(Builder $query) => $query->whereNull('phone_verified_at'),
+                    ),
+
                 TernaryFilter::make('shahkar_verified')
                     ->label('تایید شاهکار')
                     ->placeholder('همه')
@@ -397,14 +447,14 @@ class UserResource extends Resource
 
                 Filter::make('created_at')
                     ->label('تاریخ ثبت')
-                    ->form([
+                    ->schema([
                         DatePicker::make('created_from')
                             ->label('از تاریخ')
-
+                            ->jalali()
                             ->native(false),
                         DatePicker::make('created_until')
                             ->label('تا تاریخ')
-
+                            ->jalali()
                             ->native(false),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
@@ -421,14 +471,29 @@ class UserResource extends Resource
                             );
                     }),
             ])
-            ->actions([
+            ->recordActions([
                 ViewAction::make()->label('مشاهده')->color('info'),
                 EditAction::make()->label('ویرایش')->color('warning'),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()->label('حذف انتخاب شده‌ها'),
+
+                    // ✅ دکمه Export به CSV برای رکوردهای انتخاب شده
+                    ExportBulkAction::make()
+                        ->label('خروجی CSV انتخاب شده‌ها')
+                        ->color('success')
+                        ->icon('heroicon-o-arrow-down-tray')
+                        ->exporter(\App\Filament\Exports\UserExporter::class),
                 ]),
+            ])
+            ->headerActions([
+                // ✅ دکمه Export تمام رکوردها
+                ExportAction::make()
+                    ->label('خروجی Excel همه کاربران')
+                    ->color('success')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->exporter(\App\Filament\Exports\UserExporter::class),
             ])
             ->defaultSort('created_at', 'desc')
             ->striped();
@@ -474,8 +539,7 @@ class UserResource extends Resource
 
                             TextEntry::make('last_login_at')
                                 ->label('آخرین ورود')
-                                ->dateTime('Y/m/d H:i')
-
+                                ->jalaliDateTime('Y/m/d H:i')
                                 ->placeholder('تاکنون وارد نشده'),
                         ])
                         ->columns(3)
@@ -535,8 +599,7 @@ class UserResource extends Resource
 
                                 TextEntry::make('shahkar_verification_date')
                                     ->label('تاریخ تایید شاهکار')
-                                    ->dateTime('Y/m/d')
-
+                                    ->jalaliDateTime('Y/m/d')
                                     ->placeholder('تایید نشده'),
 
                                 TextEntry::make('legal_verification_status')
@@ -561,7 +624,7 @@ class UserResource extends Resource
                             ->label('نام خانوادگی'),
                         TextEntry::make('profile.date_of_birth')
                             ->label('تاریخ تولد')
-                            ->date('Y/m/d'),
+                            ->jalaliDate('Y/m/d'),
                         TextEntry::make('profile.gender')
                             ->label('جنسیت')
                             ->formatStateUsing(fn(string $state): string => match ($state) {
@@ -597,10 +660,6 @@ class UserResource extends Resource
         return [
             RelationManagers\AddressesRelationManager::class,
             RelationManagers\GroupsRelationManager::class,
-            // Placeholders for other relations based on User model
-            // RelationManagers\LegalRequestRelationManager::class,
-            // RelationManagers\OrdersRelationManager::class,
-            // RelationManagers\TicketsRelationManager::class,
         ];
     }
 
@@ -626,6 +685,6 @@ class UserResource extends Resource
      */
     public static function getGloballySearchableAttributes(): array
     {
-        return ['email', 'phone', 'username', 'national_code'];
+        return ['email', 'phone', 'username', 'national_code', 'first_name', 'last_name'];
     }
 }

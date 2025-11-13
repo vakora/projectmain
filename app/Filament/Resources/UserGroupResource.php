@@ -12,6 +12,9 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Actions;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Filament\Support\RawJs;
 use Illuminate\Database\Eloquent\Builder;
 
 class UserGroupResource extends Resource
@@ -38,69 +41,129 @@ class UserGroupResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('اطلاعات گروه')
+
+                Grid::make(12)
+                    ->columnSpan('full')
                     ->schema([
-                        Forms\Components\TextInput::make('name')
-                            ->label('نام گروه')
-                            ->required()
-                            ->maxLength(255)
-                            ->validationMessages([
-                                'required' => 'نام گروه الزامی است.',
+
+
+
+
+                        // Left Column (8/12) - Main Content
+                        Group::make()
+                            ->columnSpan(['default' => 12, 'md' => 8])
+                            ->schema([
+                                Section::make('اطلاعات گروه')
+                                    ->schema([
+                                        Forms\Components\TextInput::make('name')
+                                            ->label('نام گروه')
+                                            ->required()
+                                            ->maxLength(255)
+                                            ->validationMessages([
+                                                'required' => 'نام گروه الزامی است.',
+                                            ]),
+
+                                        Forms\Components\Textarea::make('description')
+                                            ->label('توضیحات')
+                                            ->maxLength(65535)
+                                            ->columnSpanFull()
+                                            ->rows(3),
+
+                                        Forms\Components\Select::make('type')
+                                            ->label('نوع')
+                                            ->options(function () {
+                                                // گزینه‌های پیش‌فرض
+                                                $defaultOptions = [
+                                                    'simple' => 'کاربران عادی',
+                                                    'installment_eligible' => 'اجازه اقساط',
+                                                    'wholesale' => 'عمده فروش',
+                                                    'vip' => 'ویژه',
+                                                ];
+
+                                                // گزینه‌های سفارشی از Cache
+                                                $customOptions = cache()->get('user_group_custom_types', []);
+
+                                                // ترکیب هر دو
+                                                return array_merge($defaultOptions, $customOptions);
+                                            })
+                                            ->native(false)
+                                            ->searchable()
+                                            ->createOptionForm([
+                                                Forms\Components\TextInput::make('value')
+                                                    ->label('کلید انگلیسی')
+                                                    ->required()
+                                                    ->helperText('مثال: premium_customer')
+                                                    ->regex('/^[a-z0-9_-]+$/')
+                                                    ->validationMessages([
+                                                        'regex' => 'فقط حروف انگلیسی کوچک، اعداد، خط تیره و آندرلاین مجاز است.',
+                                                    ]),
+
+                                                Forms\Components\TextInput::make('label')
+                                                    ->label('نام فارسی')
+                                                    ->required()
+                                                    ->helperText('مثال: مشتری ویژه'),
+                                            ])
+                                            ->createOptionUsing(function (array $data): string {
+                                                // دریافت گزینه‌های سفارشی فعلی
+                                                $customOptions = cache()->get('user_group_custom_types', []);
+
+                                                // افزودن گزینه جدید
+                                                $customOptions[$data['value']] = $data['label'];
+
+                                                // ذخیره در Cache (برای همیشه)
+                                                cache()->forever('user_group_custom_types', $customOptions);
+
+                                                // بازگشت value برای Select
+                                                return $data['value'];
+                                            })
+                                            ->helperText('نوع گروه کاربری - می‌توانید گزینه جدید اضافه کنید'),
+
+
+                                    ]),
+
+                            ]),
+                        Group::make()
+                            ->columnSpan(['default' => 12, 'md' => 4])
+                            ->schema([
+                                Section::make('جزییات گروه')
+                                    ->schema([
+
+                                        Forms\Components\Toggle::make('installment_enabled')
+                                            ->label('فعال‌سازی اقساط')
+                                            ->helperText('امکان خرید اقساطی برای اعضا')
+                                            ->inline(false),
+
+                                        Forms\Components\TextInput::make('credit_limit')
+                                            ->label('سقف اعتبار')
+                                            ->numeric()
+                                            ->mask(RawJs::make('$money($input)'))
+                                            ->stripCharacters(',')
+                                            ->prefix('﷼')
+                                            ->helperText('مبلغ سقف اعتبار برای اعضا (برای مثال: 10000000)')
+                                            ->validationMessages([
+                                                'numeric' => 'مقدار سقف اعتبار باید عدد باشد.',
+                                            ]),
+
+                                        Forms\Components\TextInput::make('discount_percentage')
+                                            ->label('درصد تخفیف')
+                                            ->numeric()
+                                            ->suffix('%')
+                                            ->helperText('درصد تخفیف ویژه برای اعضا')
+                                            ->validationMessages([
+                                                'numeric' => 'درصد تخفیف باید عدد باشد.',
+                                            ]),
+                                        Forms\Components\KeyValue::make('settings')
+                                            ->label('تنظیمات سفارشی')
+                                            ->keyLabel('کلید')
+                                            ->valueLabel('مقدار')
+                                            ->reorderable()
+                                            ->columnSpanFull()
+                                            ->helperText('پیکربندی‌های اضافی برای این گروه'),
+                                    ])
                             ]),
 
-                        Forms\Components\Textarea::make('description')
-                            ->label('توضیحات')
-                            ->maxLength(65535)
-                            ->columnSpanFull()
-                            ->rows(3),
 
-                        Forms\Components\Select::make('type')
-                            ->label('نوع')
-                            ->options([
-                                'installment_eligible' => 'اجازه اقساط',
-                                'wholesale' => 'عمده فروش',
-                                'vip' => 'ویژه',
-                            ])
-                            ->native(false)
-                            ->helperText('نوع گروه کاربری'),
-
-                        Forms\Components\Toggle::make('installment_enabled')
-                            ->label('فعال‌سازی اقساط')
-                            ->helperText('امکان خرید اقساطی برای اعضا')
-                            ->inline(false),
-
-                        Forms\Components\TextInput::make('credit_limit')
-                            ->label('سقف اعتبار')
-                            ->numeric()
-                            ->prefix('﷼')
-                            ->helperText('مبلغ سقف اعتبار برای اعضا (برای مثال: 10000000)')
-                            ->validationMessages([
-                                'numeric' => 'مقدار سقف اعتبار باید عدد باشد.',
-                            ]),
-
-                        Forms\Components\TextInput::make('discount_percentage')
-                            ->label('درصد تخفیف')
-                            ->numeric()
-                            ->suffix('%')
-                            ->helperText('درصد تخفیف ویژه برای اعضا')
-                            ->validationMessages([
-                                'numeric' => 'درصد تخفیف باید عدد باشد.',
-                            ]),
-                    ])
-                    ->columns(2),
-
-                Forms\Components\Section::make('تنظیمات اضافی')
-                    ->schema([
-                        Forms\Components\KeyValue::make('settings')
-                            ->label('تنظیمات سفارشی')
-                            ->keyLabel('کلید')
-                            ->valueLabel('مقدار')
-                            ->reorderable()
-                            ->columnSpanFull()
-                            ->helperText('پیکربندی‌های اضافی برای این گروه'),
-                    ])
-                    ->columns(1)
-                    ->collapsible(),
+                    ]),
             ]);
     }
 
@@ -128,13 +191,13 @@ class UserGroupResource extends Resource
                 Tables\Columns\TextColumn::make('type')
                     ->label('نوع')
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
+                    ->color(fn(string $state): string => match ($state) {
                         'installment_eligible' => 'info',
                         'wholesale' => 'warning',
                         'vip' => 'success',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
                         'installment_eligible' => 'اجازه اقساط',
                         'wholesale' => 'عمده فروش',
                         'vip' => 'ویژه',
@@ -209,7 +272,6 @@ class UserGroupResource extends Resource
         return [
             'index' => Pages\ListUserGroups::route('/'),
             'create' => Pages\CreateUserGroup::route('/create'),
-            'view' => Pages\ViewUserGroup::route('/{record}'),
             'edit' => Pages\EditUserGroup::route('/{record}/edit'),
         ];
     }

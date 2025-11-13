@@ -31,7 +31,7 @@ class PermissionResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'مدیریت دسترسی';
+        return 'تنظیمات سامانه';
     }
 
     public static function form(Schema $form): Schema

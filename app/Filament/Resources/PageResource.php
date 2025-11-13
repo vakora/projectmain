@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Forms\Components\CustomRichEditor;
 use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\CallToActionBlock;
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\HeroBlock;
@@ -47,7 +48,7 @@ class PageResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'محتوا';
+        return 'مدیریت محتوا';
     }
 
     public static function form(Schema $form): Schema
@@ -109,6 +110,14 @@ class PageResource extends Resource
                                                     ->rows(3)
                                                     ->columnSpanFull(),
 
+                                                CustomRichEditor::make('content')
+                                                    ->label('محتوا')
+                                                    ->columnSpanFull()
+                                                    ->fileAttachmentsDirectory('pages/attachments')
+                                                    ->mediaPicker() // Enable media picker button
+                                                    ->mediaCollection('pages') // Set media collection
+                                                    ->required(),
+
                                                 RichEditor::make('content')
                                                     ->label('محتوا')
                                                     ->required()
@@ -135,7 +144,6 @@ class PageResource extends Resource
                                                         'page_title' => 'عنوان صفحه',
                                                         'page_slug' => 'نامک صفحه',
                                                         'category_name' => 'نام دسته‌بندی',
-                                                        'insertMedia',
                                                     ])
 
                                                     ->extraInputAttributes(['style' => 'min-height: 400px;'])
@@ -144,7 +152,7 @@ class PageResource extends Resource
                                                         ['h2', 'h3', 'alignStart', 'alignCenter', 'alignEnd', 'horizontalRule', 'customBlocks'],
                                                         ['blockquote', 'codeBlock', 'bulletList', 'orderedList'],
                                                         ['table', 'attachFiles'], // The `customBlocks` and `mergeTags` tools are also added here if those features are used.
-                                                        ['undo', 'redo','insertMedia'],
+                                                        ['undo', 'redo'],
                                                     ])->floatingToolbars([
                                                         'paragraph' => [
                                                             'bold',
@@ -359,8 +367,16 @@ class PageResource extends Resource
                                             ]),
 
                                         MediaPicker::make('featured_image')
+                                            ->collection('products')
                                             ->label('تصویر شاخص'),
 
+                                        MediaPicker::make('galleries')
+                                            ->label('تصاویر گالری')
+                                            ->multiple()
+                                            ->maxItems(10)
+                                            ->collection('products')
+                                            ->acceptedFileTypes(['image/*'])
+                                            ->required(),
 
                                     ])
                                     ->columns(1),

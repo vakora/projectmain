@@ -29,7 +29,6 @@
             background-color: rgb(243 244 246);
             border: 2px solid transparent;
             transition: all 0.2s;
-            cursor: pointer;
         }
 
         .media-preview-item:hover {
@@ -69,9 +68,11 @@
             color: white;
             border-radius: 9999px;
             padding: 0.25rem;
+            cursor: pointer;
             opacity: 0;
             transition: opacity 0.2s;
             z-index: 10;
+            border: none;
         }
 
         .media-preview-item:hover .media-remove-button {
@@ -145,22 +146,43 @@
 
     <div
         x-data="{
-            state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$getStatePath()}')") }},
-            isLoading: false,
+            state: @js($getState()),
+            isMultiple: @js($isMultiple()),
+
+            init() {
+                // Listen for media selection from modal
+                window.addEventListener('media-selected-{{ $getId() }}', (event) => {
+                    const mediaData = event.detail?.media || event.detail;
+
+                    if (this.isMultiple) {
+                        // For multiple selection, ensure it's an array
+                        this.state = Array.isArray(mediaData) ? mediaData : [mediaData];
+                    } else {
+                        // For single selection, take first item or the value itself
+                        this.state = Array.isArray(mediaData) ? mediaData[0] : mediaData;
+                    }
+
+                    // Update Livewire state
+                    this.$wire.set('{{ $getStatePath() }}', this.state);
+                });
+
+                // Watch for state changes
+                this.$watch('state', (value) => {
+                    this.$wire.set('{{ $getStatePath() }}', value);
+                });
+            },
+
+            removeMedia(mediaId) {
+                if (Array.isArray(this.state)) {
+                    this.state = this.state.filter(id => parseInt(id) !== parseInt(mediaId));
+                    if (this.state.length === 0) {
+                        this.state = this.isMultiple ? [] : null;
+                    }
+                } else {
+                    this.state = null;
+                }
+            }
         }"
-        x-init="
-            window.addEventListener('media-selected-{{ $getId() }}', (event) => {
-                if (isLoading) return;
-                isLoading = true;
-
-                const newState = event.detail?.media || event.detail;
-                state = newState;
-
-                setTimeout(() => {
-                    isLoading = false;
-                }, 300);
-            });
-        "
         class="media-picker-container"
     >
         {{-- Selected Media Preview --}}
@@ -169,8 +191,10 @@
                 @foreach($getSelectedMedia() as $media)
                     <div
                         class="media-preview-item"
-                        x-data="{ removing: false }"
                         wire:key="media-preview-{{ $media->id }}"
+                        x-data="{ removing: false }"
+                        x-show="!removing"
+                        x-transition
                     >
                         @if(str_starts_with($media->mime_type, 'image/'))
                             <img
@@ -195,15 +219,11 @@
                         <button
                             type="button"
                             class="media-remove-button"
-                            @click.stop="
+                            @click.prevent="
                                 removing = true;
-                                if (Array.isArray(state)) {
-                                    state = state.filter(id => id !== {{ $media->id }});
-                                } else {
-                                    state = null;
-                                }
+                                setTimeout(() => removeMedia({{ $media->id }}), 200);
                             "
-                            title="Remove media"
+                            title="حذف رسانه"
                         >
                             <x-filament::icon icon="heroicon-m-x-mark" class="w-4 h-4" />
                         </button>
@@ -218,7 +238,7 @@
             <div class="media-empty-state">
                 <x-filament::icon icon="heroicon-o-photo" class="media-empty-icon" />
                 <p class="media-empty-text">
-                    No media selected.<br>Click "Browse Media" to select files.
+                    هیچ رسانه‌ای انتخاب نشده.<br>برای انتخاب فایل روی "مرور رسانه" کلیک کنید.
                 </p>
             </div>
         @endif

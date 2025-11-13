@@ -6,54 +6,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
-use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, BelongsToMany, HasOne};
+use Illuminate\Support\Facades\Cache;
 
-/**
- * Setting Model
- *
- * Database Table: settings
- * Persian Name: تنظیم
- *
- * @property int $id
- * @property string $group
- * @property string $key
- * @property string|null $value
- * @property string $type
- * @property bool $is_public
- * @property string|null $description
- * @property \Illuminate\Support\Carbon $created_at
- * @property \Illuminate\Support\Carbon $updated_at
- *
- * // Computed Attributes
- * @property-read bool $isPublic
- * @property-read mixed $decodedValue
- *
- * // Query Scopes
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> byGroup(string $group)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> byKey(string $key)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> byType(string $type)
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> public()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> private()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> textType()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> numberType()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> booleanType()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> jsonType()
- * @method static \Illuminate\Database\Eloquent\Builder|\App\Models\Setting> search(string $keyword)
- *
- * @mixin \Illuminate\Database\Eloquent\Builder
- */
 class Setting extends Model
 {
     use HasFactory, LogsActivity;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
         'group',
         'key',
@@ -63,13 +23,9 @@ class Setting extends Model
         'description',
     ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'is_public' => 'boolean',
+        'value' => 'array', // این خط را اضافه کنید
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
@@ -85,15 +41,167 @@ class Setting extends Model
 
     public function getDecodedValueAttribute()
     {
-        if ($this->type === 'json' && $this->value) {
-            return json_decode($this->value, true);
-        } elseif ($this->type === 'boolean') {
-            return $this->value === 'true' || $this->value === '1';
-        } elseif ($this->type === 'number') {
-            return is_numeric($this->value) ? (float)$this->value : (int)$this->value;
+        $value = $this->attributes['value'] ?? null;
+
+        if (!$value) {
+            return null;
         }
-        
-        return $this->value;
+
+        // اگر از cast استفاده می‌کنیم، Laravel خودکار decode می‌کند
+        if (is_array($value)) {
+            return $value;
+        }
+
+        // برای backward compatibility
+        if ($this->type === 'json' && is_string($value)) {
+            return json_decode($value, true);
+        } elseif ($this->type === 'boolean') {
+            return $value === 'true' || $value === '1' || $value === true;
+        } elseif ($this->type === 'number') {
+            return is_numeric($value) ? (strpos($value, '.') !== false ? (float)$value : (int)$value) : $value;
+        }
+
+        return $value;
+    }
+
+    // ========================================
+    // STATIC HELPER METHODS
+    // ========================================
+
+    /**
+     * دریافت یک تنظیم خاص
+     */
+    public static function get(string $key, $default = null)
+    {
+        return Cache::remember("setting_{$key}", 3600, function () use ($key, $default) {
+            $setting = static::where('key', $key)->first();
+            return $setting ? $setting->decoded_value : $default;
+        });
+    }
+
+    /**
+     * ذخیره یک تنظیم
+     */
+    public static function set(string $key, $value, string $group = 'general', string $type = 'text'): void
+    {
+        // تعیین نوع خودکار
+        if ($type === 'text' && is_array($value)) {
+            $type = 'json';
+        } elseif ($type === 'text' && is_bool($value)) {
+            $type = 'boolean';
+        } elseif ($type === 'text' && is_numeric($value)) {
+            $type = 'number';
+        }
+
+        static::updateOrCreate(
+            ['key' => $key, 'group' => $group],
+            [
+                'value' => $value, // Cast خودکار انجام می‌شود
+                'type' => $type,
+            ]
+        );
+
+        Cache::forget("setting_{$key}");
+        Cache::forget('all_settings');
+        Cache::forget("settings.group.{$group}");
+    }
+
+    /**
+     * ذخیره چندین تنظیم به صورت یکجا
+     */
+    public static function setMany(array $settings, string $group = 'general'): void
+    {
+        foreach ($settings as $key => $value) {
+            // تعیین نوع خودکار
+            $type = 'text';
+            if (is_array($value)) {
+                $type = 'json';
+            } elseif (is_bool($value)) {
+                $type = 'boolean';
+            } elseif (is_numeric($value)) {
+                $type = 'number';
+            }
+
+            static::updateOrCreate(
+                ['key' => $key, 'group' => $group],
+                [
+                    'value' => $value, // Cast خودکار به JSON
+                    'type' => $type,
+                ]
+            );
+
+            Cache::forget("setting_{$key}");
+        }
+
+        Cache::forget('all_settings');
+        Cache::forget("settings.group.{$group}");
+    }
+
+    /**
+     * Get all settings as key-value array
+     */
+    public static function getAllSettings(?string $group = null): array
+    {
+        $cacheKey = $group ? "settings.group.{$group}" : 'settings.all';
+
+        return Cache::remember($cacheKey, 3600, function () use ($group) {
+            $query = static::query();
+
+            if ($group) {
+                $query->where('group', $group);
+            }
+
+            $settings = $query->get();
+            $result = [];
+
+            foreach ($settings as $setting) {
+                $result[$setting->key] = $setting->decoded_value;
+            }
+
+            return $result;
+        });
+    }
+
+    /**
+     * پاک کردن کش تنظیمات
+     */
+    public static function clearCache(?string $group = null): void
+    {
+        if ($group) {
+            Cache::forget("settings.group.{$group}");
+        }
+
+        Cache::forget('all_settings');
+
+        // پاک کردن کش تمام کلیدها
+        $keys = static::pluck('key');
+        foreach ($keys as $key) {
+            Cache::forget("setting_{$key}");
+        }
+
+        // پاک کردن کش دپارتمان‌ها
+        Cache::forget('ticket_departments_options');
+    }
+
+    /**
+     * حذف یک تنظیم
+     */
+    public static function remove(string $key, ?string $group = null): void
+    {
+        $query = static::where('key', $key);
+
+        if ($group) {
+            $query->where('group', $group);
+        }
+
+        $query->delete();
+
+        Cache::forget("setting_{$key}");
+        Cache::forget('all_settings');
+
+        if ($group) {
+            Cache::forget("settings.group.{$group}");
+        }
     }
 
     // ========================================
@@ -125,34 +233,12 @@ class Setting extends Model
         return $query->where('is_public', false);
     }
 
-    public function scopeTextType($query)
-    {
-        return $query->where('type', 'text');
-    }
-
-    public function scopeNumberType($query)
-    {
-        return $query->where('type', 'number');
-    }
-
-    public function scopeBooleanType($query)
-    {
-        return $query->where('type', 'boolean');
-    }
-
-    public function scopeJsonType($query)
-    {
-        return $query->where('type', 'json');
-    }
-
     public function scopeSearch($query, string $keyword)
     {
         return $query->where(function ($q) use ($keyword) {
             $q->where('group', 'ILIKE', "%{$keyword}%")
-              ->orWhere('key', 'ILIKE', "%{$keyword}%")
-              ->orWhere('value', 'ILIKE', "%{$keyword}%")
-              ->orWhere('type', 'ILIKE', "%{$keyword}%")
-              ->orWhere('description', 'ILIKE', "%{$keyword}%");
+                ->orWhere('key', 'ILIKE', "%{$keyword}%")
+                ->orWhere('description', 'ILIKE', "%{$keyword}%");
         });
     }
 

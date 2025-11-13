@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Traits\HasPermissions;
 use Filament\Models\Contracts\FilamentUser;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -109,7 +110,8 @@ use Filament\Panel;
  */
 class User extends Authenticatable implements FilamentUser, HasMedia
 {
-    use HasApiTokens, HasFactory, Notifiable, LogsActivity, SoftDeletes, InteractsWithMedia ;
+    use HasApiTokens, HasFactory, Notifiable, LogsActivity, SoftDeletes, InteractsWithMedia,
+        HasPermissions;
 
     /**
      * The attributes that are mass assignable.

@@ -34,7 +34,7 @@ class ProvinceResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'مدیریت مکان';
+        return 'مدیریت فروشگاه';
     }
 
     public static function form(Schema $form): Schema

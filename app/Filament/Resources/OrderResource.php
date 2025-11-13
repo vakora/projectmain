@@ -42,7 +42,7 @@ class OrderResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'مدیریت فروش';
+        return 'مدیریت فروشگاه';
     }
 
     public static function form(Schema $form): Schema

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->bigIncrements('id');
             $table->string('group', 100);
             $table->string('key', 255);
-            $table->text('value')->nullable();
+            $table->json('value')->nullable();
             $table->string('type', 50)->default('text');
             $table->boolean('is_public')->default(false);
             $table->text('description')->nullable();

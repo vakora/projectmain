@@ -2,50 +2,90 @@
     <style>
         .media-gallery-filters {
             background: white;
-            border-radius: 0.5rem;
-            border: 1px solid rgb(0 0 0 / 0.1);
-            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgb(229 231 235);
+            padding: 1.5rem;
             margin-bottom: 1.5rem;
         }
 
         .dark .media-gallery-filters {
-            background-color: rgb(255 255 255 / 0.05);
-            border-color: rgb(255 255 255 / 0.1);
+            background-color: rgb(31 41 55);
+            border-color: rgb(55 65 81);
+        }
+
+        .filter-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: rgb(55 65 81);
+            margin-bottom: 0.5rem;
+        }
+
+        .dark .filter-label {
+            color: rgb(209 213 219);
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 0.75rem;
+            align-items: end;
+        }
+
+        .filter-row > div:first-child {
+            flex: 1;
+        }
+
+        .filter-toggle-btn {
+            flex-shrink: 0;
+        }
+
+        .advanced-filters {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgb(229 231 235);
+        }
+
+        .dark .advanced-filters {
+            border-color: rgb(55 65 81);
         }
 
         .media-stats {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.25rem;
             margin-bottom: 1.5rem;
         }
 
         .media-stat-card {
             background: white;
-            border-radius: 0.5rem;
-            border: 1px solid rgb(0 0 0 / 0.1);
-            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgb(229 231 235);
+            padding: 1.25rem;
             display: flex;
             align-items: center;
             gap: 1rem;
         }
 
         .dark .media-stat-card {
-            background-color: rgb(255 255 255 / 0.05);
-            border-color: rgb(255 255 255 / 0.1);
+            background-color: rgb(31 41 55);
+            border-color: rgb(55 65 81);
         }
 
         .media-stat-icon {
-            width: 3rem;
-            height: 3rem;
-            border-radius: 0.5rem;
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 0.75rem;
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
         }
 
         .media-stat-content h3 {
-            font-size: 1.5rem;
+            font-size: 1.875rem;
             font-weight: 700;
             color: rgb(17 24 39);
             margin: 0;
@@ -58,7 +98,7 @@
         .media-stat-content p {
             font-size: 0.875rem;
             color: rgb(107 114 128);
-            margin: 0;
+            margin: 0.25rem 0 0 0;
         }
 
         .dark .media-stat-content p {
@@ -68,7 +108,7 @@
         .media-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 1rem;
+            gap: 1.25rem;
         }
 
         @media (min-width: 640px) {
@@ -99,15 +139,16 @@
             position: relative;
             background: white;
             border-radius: 0.75rem;
-            border: 1px solid rgb(0 0 0 / 0.1);
+            border: 1px solid rgb(229 231 235);
             overflow: hidden;
             transition: all 0.2s;
             cursor: pointer;
         }
 
         .media-card:hover {
-            box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.15), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            transform: translateY(-3px);
+            border-color: rgb(59 130 246);
         }
 
         .dark .media-card {
@@ -117,7 +158,7 @@
 
         .media-preview {
             aspect-ratio: 1;
-            background: rgb(243 244 246);
+            background: rgb(249 250 251);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -142,14 +183,14 @@
         }
 
         .media-info {
-            padding: 0.75rem;
+            padding: 0.875rem;
         }
 
         .media-name {
             font-size: 0.875rem;
             font-weight: 600;
             color: rgb(17 24 39);
-            margin: 0 0 0.25rem 0;
+            margin: 0 0 0.375rem 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -174,13 +215,14 @@
         .media-actions {
             position: absolute;
             inset: 0;
-            background: rgb(0 0 0 / 0.6);
+            background: rgb(0 0 0 / 0.7);
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
             opacity: 0;
             transition: opacity 0.2s;
+            z-index: 10;
         }
 
         .media-card:hover .media-actions {
@@ -189,36 +231,36 @@
 
         .media-badge {
             position: absolute;
-            top: 0.5rem;
-            right: 0.5rem;
+            top: 0.625rem;
+            right: 0.625rem;
             z-index: 10;
         }
 
         .empty-state {
             text-align: center;
-            padding: 4rem 2rem;
+            padding: 5rem 2rem;
             background: white;
             border-radius: 0.75rem;
             border: 2px dashed rgb(229 231 235);
         }
 
         .dark .empty-state {
-            background-color: rgb(255 255 255 / 0.05);
+            background-color: rgb(31 41 55);
             border-color: rgb(55 65 81);
         }
 
         .empty-state-icon {
-            width: 4rem;
-            height: 4rem;
-            margin: 0 auto 1rem;
+            width: 5rem;
+            height: 5rem;
+            margin: 0 auto 1.5rem;
             color: rgb(156 163 175);
         }
 
         .empty-state h3 {
-            font-size: 1.125rem;
+            font-size: 1.25rem;
             font-weight: 600;
             color: rgb(17 24 39);
-            margin: 0 0 0.5rem 0;
+            margin: 0 0 0.75rem 0;
         }
 
         .dark .empty-state h3 {
@@ -228,6 +270,7 @@
         .empty-state p {
             color: rgb(107 114 128);
             margin: 0;
+            font-size: 0.9375rem;
         }
 
         .dark .empty-state p {
@@ -238,6 +281,7 @@
     <div
         x-data="{
             refreshing: false,
+            showAdvancedFilters: false
         }"
         @refresh-gallery.window="
             refreshing = true;
@@ -251,7 +295,7 @@
                 <div class="media-stat-icon" style="background-color: rgb(219 234 254);">
                     <x-filament::icon
                         icon="heroicon-o-photo"
-                        class="w-6 h-6"
+                        class="w-7 h-7"
                         style="color: rgb(59 130 246);"
                     />
                 </div>
@@ -265,7 +309,7 @@
                 <div class="media-stat-icon" style="background-color: rgb(220 252 231);">
                     <x-filament::icon
                         icon="heroicon-o-folder"
-                        class="w-6 h-6"
+                        class="w-7 h-7"
                         style="color: rgb(34 197 94);"
                     />
                 </div>
@@ -279,7 +323,7 @@
                 <div class="media-stat-icon" style="background-color: rgb(254 243 199);">
                     <x-filament::icon
                         icon="heroicon-o-cloud-arrow-up"
-                        class="w-6 h-6"
+                        class="w-7 h-7"
                         style="color: rgb(245 158 11);"
                     />
                 </div>
@@ -292,45 +336,57 @@
 
         {{-- فیلترها --}}
         <div class="media-gallery-filters">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {{-- جستجو --}}
+            <div class="filter-row">
                 <div>
-                    <x-filament::input.wrapper>
-                        <x-filament::input
-                            type="search"
-                            wire:model.live.debounce.300ms="search"
-                            placeholder="جستجو بر اساس نام یا توضیحات..."
-                        >
-                            <x-slot name="prefix">
-                                <x-filament::icon
-                                    icon="heroicon-m-magnifying-glass"
-                                    class="h-5 w-5 text-gray-400"
-                                />
-                            </x-slot>
-                        </x-filament::input>
-                    </x-filament::input.wrapper>
+                    <label class="filter-label">
+                        <x-filament::icon icon="heroicon-m-magnifying-glass" class="w-4 h-4 inline" />
+                        جستجو
+                    </label>
+                    <x-filament::input
+                        type="search"
+                        wire:model.live.debounce.300ms="search"
+                        placeholder="جستجو بر اساس نام فایل..."
+                    />
                 </div>
 
-                {{-- فیلتر مجموعه --}}
+                <div class="filter-toggle-btn">
+                    <x-filament::button
+                        color="gray"
+                        size="md"
+                        @click="showAdvancedFilters = !showAdvancedFilters"
+                        icon="heroicon-m-adjustments-horizontal"
+                    >
+                        <span x-show="!showAdvancedFilters">فیلترهای پیشرفته</span>
+                        <span x-show="showAdvancedFilters">بستن فیلترها</span>
+                    </x-filament::button>
+                </div>
+            </div>
+
+            <div x-show="showAdvancedFilters"
+                 x-collapse
+                 class="advanced-filters">
                 <div>
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select wire:model.live="selectedCollection">
-                            @foreach($this->getCollections() as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
+                    <label class="filter-label">
+                        <x-filament::icon icon="heroicon-m-folder" class="w-4 h-4 inline" />
+                        مجموعه
+                    </label>
+                    <x-filament::input.select wire:model.live="selectedCollection">
+                        @foreach($this->getCollections() as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </x-filament::input.select>
                 </div>
 
-                {{-- فیلتر نوع فایل --}}
                 <div>
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select wire:model.live="selectedMimeType">
-                            @foreach($this->getMimeTypes() as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
+                    <label class="filter-label">
+                        <x-filament::icon icon="heroicon-m-document" class="w-4 h-4 inline" />
+                        نوع فایل
+                    </label>
+                    <x-filament::input.select wire:model.live="selectedMimeType">
+                        @foreach($this->getMimeTypes() as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </x-filament::input.select>
                 </div>
             </div>
         </div>
@@ -341,15 +397,14 @@
                 <div
                     class="media-card"
                     wire:key="media-{{ $media->id }}"
+                    @click="$wire.viewMedia({{ $media->id }})"
                 >
-                    {{-- نشان مجموعه --}}
                     <div class="media-badge">
                         <x-filament::badge size="xs" color="primary">
                             {{ $media->collection_name }}
                         </x-filament::badge>
                     </div>
 
-                    {{-- پیش‌نمایش --}}
                     <div class="media-preview">
                         @if(str_starts_with($media->mime_type, 'image/'))
                             <img
@@ -380,47 +435,34 @@
                             />
                         @endif
 
-                        {{-- اقدامات هنگام هاور --}}
-                        <div class="media-actions">
-                            <x-filament::icon-button
-                                icon="heroicon-m-eye"
-                                color="info"
-                                size="lg"
-                                href="{{ $media->getUrl() }}"
-                                target="_blank"
-                                label="مشاهده"
-                            />
+                        <div class="media-actions" @click.stop>
                             <x-filament::icon-button
                                 icon="heroicon-m-pencil"
                                 color="warning"
-                                size="lg"
+                                size="md"
                                 wire:click="editMedia({{ $media->id }})"
-                                label="ویرایش"
+                                tooltip="ویرایش"
                             />
                             <x-filament::icon-button
                                 icon="heroicon-m-arrow-down-tray"
                                 color="success"
-                                size="lg"
+                                size="md"
                                 wire:click="downloadMedia({{ $media->id }})"
-                                label="دانلود"
+                                tooltip="دانلود"
                             />
                             <x-filament::icon-button
                                 icon="heroicon-m-trash"
                                 color="danger"
-                                size="lg"
+                                size="md"
                                 wire:click="deleteMedia({{ $media->id }})"
                                 wire:confirm="آیا مطمئن هستید که می‌خواهید این رسانه را حذف کنید؟"
-                                label="حذف"
+                                tooltip="حذف"
                             />
                         </div>
                     </div>
 
-                    {{-- اطلاعات --}}
                     <div class="media-info">
-                        <p
-                            class="media-name"
-                            title="{{ $media->name }}"
-                        >
+                        <p class="media-name" title="{{ $media->name }}">
                             {{ $media->name }}
                         </p>
                         <div class="media-meta">
@@ -442,7 +484,7 @@
         </div>
 
         <div wire:loading class="fixed inset-0 bg-black/20 dark:bg-white/10 flex items-center justify-center z-50">
-            <x-filament::loading-indicator class="h-8 w-8" />
+            <x-filament::loading-indicator class="h-10 w-10" />
         </div>
     </div>
 

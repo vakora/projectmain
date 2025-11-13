@@ -1,12 +1,6 @@
 Content
-	BannerPage
-	PostTag
-	PostCategory
-	Banner
-	Post
-	Page
-	Comment
-	
+    Schema
+
 	
 Shop
 	ShippingZone
@@ -16,7 +10,6 @@ Shop
 	CartItem
 	Cart
 	Transaction
-	PaymentGateway
 	Factor
 	OrderReturnItem
 	OrderReturn
@@ -52,8 +45,6 @@ Admin
 	SystemAlert
 	ActivityLog
 	Setting
-	City
-	Province
 	
 	
 	

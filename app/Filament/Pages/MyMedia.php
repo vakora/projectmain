@@ -8,27 +8,25 @@ use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use App\Models\MediaContainer;
+use Filament\Forms\Set;
 
 class MyMedia extends Page
 {
     protected static ?string $navigationLabel = 'گالری رسانه';
-
     protected static ?string $title = 'گالری رسانه';
-
     protected string $view = 'filament.pages.my-media';
 
     public $search = '';
-
     public $selectedCollection = 'all';
-
     public $selectedMimeType = 'all';
 
     public static function getNavigationGroup(): ?string
     {
-        return 'محتوا';
+        return 'مدیریت محتوا';
     }
 
     public static function getNavigationIcon(): ?string
@@ -44,39 +42,7 @@ class MyMedia extends Page
                 ->icon('heroicon-o-arrow-up-tray')
                 ->color('primary')
                 ->modalWidth('2xl')
-                ->schema([
-                    SpatieMediaLibraryFileUpload::make('files')
-                        ->label('فایل‌ها')
-                        ->multiple()
-                        ->maxFiles(20)
-                        ->maxSize(102400) // 100MB
-                        ->collection('gallery')
-                        ->responsiveImages()
-                        ->downloadable()
-                        ->openable()
-                        ->previewable()
-                        ->reorderable()
-                        ->appendFiles()
-                        ->model(MediaContainer::getOrCreateContainer())
-                        ->hint('حداکثر 20 فایل، هر کدام 100 مگابایت')
-                        ->helperText('فرمت‌های پشتیبانی شده: تصاویر، ویدیو، صوت، اسناد')
-                        ->acceptedFileTypes([
-                            'image/*',
-                            'video/*',
-                            'audio/*',
-                            'application/pdf',
-                            'application/msword',
-                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                            'application/vnd.ms-excel',
-                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                        ])
-                        ->columnSpanFull()
-                        ->required()
-                        ->validationMessages([
-                            'required' => 'انتخاب فایل الزامی است.',
-                            'max' => 'حجم فایل نباید بیشتر از :max مگابایت باشد.',
-                        ]),
-
+                ->form([
                     Select::make('collection_name')
                         ->label('مجموعه')
                         ->options(function () {
@@ -95,64 +61,84 @@ class MyMedia extends Page
                                 ->label('نام مجموعه جدید')
                                 ->required()
                                 ->rules(['alpha_dash'])
-                                ->helperText('فقط از حروف انگلیسی کوچک، اعداد، خط تیره و زیرخط استفاده کنید')
-                                ->validationMessages([
-                                    'required' => 'نام مجموعه الزامی است.',
-                                    'alpha_dash' => 'فرمت نام مجموعه صحیح نیست.',
-                                ]),
+                                ->helperText('فقط از حروف انگلیسی کوچک، اعداد، خط تیره و زیرخط استفاده کنید'),
                         ])
-                        ->createOptionUsing(function (array $data): string {
-                            return strtolower($data['name']);
-                        })
+                        ->createOptionUsing(fn (array $data): string => strtolower($data['name']))
                         ->required()
+                        ->columnSpanFull(),
+
+                    SpatieMediaLibraryFileUpload::make('files')
+                        ->label('فایل‌ها')
+                        ->multiple()
+                        ->maxFiles(20)
+                        ->maxSize(102400)
+                        ->disk('public')
+                        ->collection('temp_upload') // Use temp collection
+                        ->responsiveImages()
+                        ->downloadable()
+                        ->openable()
+                        ->previewable()
+                        ->reorderable()
+                        ->preserveFilenames()
+                        ->model(fn() => MediaContainer::getOrCreateContainer()) // Fresh instance each time
+                        ->visibility('public')
+                        ->hint('حداکثر 20 فایل، هر کدام 100 مگابایت')
+                        ->helperText('فرمت‌های پشتیبانی شده: تصاویر، ویدیو، صوت، اسناد')
+                        ->acceptedFileTypes([
+                            'image/*',
+                            'video/*',
+                            'audio/*',
+                            'application/pdf',
+                            'application/msword',
+                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                            'application/vnd.ms-excel',
+                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        ])
                         ->columnSpanFull()
-                        ->validationMessages([
-                            'required' => 'انتخاب مجموعه الزامی است.',
-                        ]),
+                        ->required(),
 
                     TextInput::make('custom_name')
                         ->label('نام سفارشی (اختیاری)')
                         ->helperText('برای استفاده از نام اصلی فایل، خالی بگذارید')
                         ->maxLength(255)
-                        ->columnSpanFull()
-                        ->validationMessages([
-                            'max' => 'نام نباید بیشتر از :max کاراکتر باشد.',
-                        ]),
+                        ->columnSpanFull(),
 
                     Textarea::make('description')
                         ->label('توضیحات')
                         ->rows(3)
                         ->maxLength(500)
-                        ->columnSpanFull()
-                        ->validationMessages([
-                            'max' => 'توضیحات نباید بیشتر از :max کاراکتر باشد.',
-                        ]),
+                        ->columnSpanFull(),
                 ])
                 ->action(function (array $data): void {
-                    // Update collection name for recently uploaded media if different from default
-                    if (!empty($data['collection_name']) && $data['collection_name'] !== 'gallery') {
-                        $container = MediaContainer::getOrCreateContainer();
-                        $recentMedia = $container->getMedia('gallery')
-                            ->sortByDesc('created_at')
-                            ->take(20);
+                    $container = MediaContainer::getOrCreateContainer();
+                    $targetCollection = $data['collection_name'] ?? 'gallery';
 
-                        foreach ($recentMedia as $media) {
-                            $media->collection_name = $data['collection_name'];
+                    // Get recently uploaded files from temp collection
+                    $tempMedia = $container->getMedia('temp_upload')
+                        ->filter(function ($media) {
+                            return $media->created_at->greaterThan(now()->subSeconds(60));
+                        });
 
-                            if (!empty($data['description'])) {
-                                $media->setCustomProperty('description', $data['description']);
-                            }
+                    $count = 0;
+                    foreach ($tempMedia as $media) {
+                        // Move to target collection
+                        $media->collection_name = $targetCollection;
 
-                            if (!empty($data['custom_name']) && $recentMedia->count() === 1) {
-                                $media->name = $data['custom_name'];
-                            }
-
-                            $media->save();
+                        if (!empty($data['description'])) {
+                            $media->setCustomProperty('description', $data['description']);
                         }
+
+                        if (!empty($data['custom_name']) && $tempMedia->count() === 1) {
+                            $media->name = $data['custom_name'];
+                        }
+
+                        $media->save();
+                        $count++;
                     }
 
                     Notification::make()
                         ->title('رسانه با موفقیت آپلود شد')
+                        ->body($count . ' فایل آپلود شد')
                         ->success()
                         ->send();
 
@@ -170,11 +156,42 @@ class MyMedia extends Page
         ];
     }
 
+    public function viewMediaAction(): Action
+    {
+        return Action::make('viewMediaAction')
+            ->label('مشاهده جزئیات')
+            ->modalWidth('4xl')
+            ->modalHeading('جزئیات رسانه')
+            ->fillForm(function (array $arguments): array {
+                $media = Media::find($arguments['mediaId']);
+                if (!$media) return [];
+
+                return [
+                    'mediaId' => $media->id,
+                ];
+            })
+            ->form([
+                ViewField::make('mediaId')
+                    ->view('filament.forms.components.media-preview-modal')
+                    ->columnSpanFull(),
+            ])
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('بستن');
+    }
+
+    public function viewMedia(int $mediaId): void
+    {
+        $this->mountAction('viewMediaAction', [
+            'mediaId' => $mediaId,
+        ]);
+    }
+
     public function getMediaItems()
     {
-        $query = Media::query()->latest();
+        $query = Media::query()
+            ->where('collection_name', '!=', 'temp_upload') // Exclude temp uploads
+            ->latest();
 
-        // Search filter
         if (!empty($this->search)) {
             $query->where(function ($q) {
                 $q->where('name', 'like', "%{$this->search}%")
@@ -182,12 +199,10 @@ class MyMedia extends Page
             });
         }
 
-        // Collection filter
         if ($this->selectedCollection !== 'all') {
             $query->where('collection_name', $this->selectedCollection);
         }
 
-        // MIME type filter
         if ($this->selectedMimeType !== 'all') {
             switch ($this->selectedMimeType) {
                 case 'image':
@@ -215,6 +230,7 @@ class MyMedia extends Page
     public function getCollections()
     {
         return Media::query()
+            ->where('collection_name', '!=', 'temp_upload')
             ->select('collection_name')
             ->distinct()
             ->orderBy('collection_name')
@@ -273,6 +289,7 @@ class MyMedia extends Page
     {
         return [
             $this->editMediaAction(),
+            $this->viewMediaAction(),
         ];
     }
 
@@ -295,42 +312,30 @@ class MyMedia extends Page
                 TextInput::make('name')
                     ->label('نام')
                     ->required()
-                    ->maxLength(255)
-                    ->validationMessages([
-                        'required' => 'نام الزامی است.',
-                        'max' => 'نام نباید بیشتر از :max کاراکتر باشد.',
-                    ]),
+                    ->maxLength(255),
 
                 Select::make('collection_name')
                     ->label('مجموعه')
                     ->options(function () {
                         return Media::query()
+                            ->where('collection_name', '!=', 'temp_upload')
                             ->select('collection_name')
                             ->distinct()
                             ->pluck('collection_name', 'collection_name')
                             ->toArray();
                     })
                     ->required()
-                    ->searchable()
-                    ->validationMessages([
-                        'required' => 'انتخاب مجموعه الزامی است.',
-                    ]),
+                    ->searchable(),
 
                 TextInput::make('alt_text')
                     ->label('متن جایگزین (برای تصاویر)')
                     ->maxLength(255)
-                    ->helperText('برای بهبود سئو و دسترسی‌پذیری')
-                    ->validationMessages([
-                        'max' => 'متن جایگزین نباید بیشتر از :max کاراکتر باشد.',
-                    ]),
+                    ->helperText('برای بهبود سئو و دسترسی‌پذیری'),
 
                 Textarea::make('description')
                     ->label('توضیحات')
                     ->rows(3)
-                    ->maxLength(500)
-                    ->validationMessages([
-                        'max' => 'توضیحات نباید بیشتر از :max کاراکتر باشد.',
-                    ]),
+                    ->maxLength(500),
             ])
             ->action(function (array $arguments, array $data): void {
                 $media = $arguments['media'];

@@ -2,183 +2,77 @@
 
 namespace App\Filament\Forms\Components;
 
-use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Illuminate\Support\Collection;
 
 class MediaPicker extends Field
 {
     protected string $view = 'filament.forms.components.media-picker';
 
-    protected bool | Closure $multiple = false;
+    protected bool $isMultiple = false;
+    protected ?string $collection = null;
+    protected ?int $maxItems = null;
+    protected array $acceptedFileTypes = ['image/*'];
+    protected bool $canUpload = true;
 
-    protected string | Closure | null $collection = null;
-
-    protected int | Closure | null $maxItems = null;
-
-    protected array | Closure $acceptedFileTypes = ['image/*'];
-
-    protected bool | Closure $enableUpload = true;
-
-    protected bool | Closure $enableImageEditor = false;
-
-    public function multiple(bool | Closure $condition = true): static
+    public function multiple(bool $multiple = true): static
     {
-        $this->multiple = $condition;
+        $this->isMultiple = $multiple;
         return $this;
     }
 
-    public function single(bool | Closure $condition = true): static
-    {
-        $this->multiple = ! $condition;
-        return $this;
-    }
-
-    public function collection(string | Closure | null $collection): static
+    public function collection(?string $collection): static
     {
         $this->collection = $collection;
         return $this;
     }
 
-    public function maxItems(int | Closure | null $max): static
+    public function maxItems(?int $maxItems): static
     {
-        $this->maxItems = $max;
+        $this->maxItems = $maxItems;
         return $this;
     }
 
-    public function acceptedFileTypes(array | Closure $types): static
+    public function acceptedFileTypes(array $types): static
     {
         $this->acceptedFileTypes = $types;
         return $this;
     }
 
-    public function enableUpload(bool | Closure $condition = true): static
+    public function disableUpload(bool $disable = true): static
     {
-        $this->enableUpload = $condition;
-        return $this;
-    }
-
-    public function enableImageEditor(bool | Closure $condition = true): static
-    {
-        $this->enableImageEditor = $condition;
+        $this->canUpload = !$disable;
         return $this;
     }
 
     public function isMultiple(): bool
     {
-        return $this->evaluate($this->multiple);
+        return $this->isMultiple;
     }
 
     public function getCollection(): ?string
     {
-        return $this->evaluate($this->collection);
+        return $this->collection;
     }
 
     public function getMaxItems(): ?int
     {
-        return $this->evaluate($this->maxItems);
+        return $this->maxItems;
     }
 
     public function getAcceptedFileTypes(): array
     {
-        return $this->evaluate($this->acceptedFileTypes);
+        return $this->acceptedFileTypes;
     }
 
     public function canUpload(): bool
     {
-        return $this->evaluate($this->enableUpload);
+        return $this->canUpload;
     }
 
-    public function hasImageEditor(): bool
-    {
-        return $this->evaluate($this->enableImageEditor);
-    }
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->registerActions([
-            fn (MediaPicker $component): Action => $component->getBrowseAction(),
-            fn (MediaPicker $component): Action => $component->getRemoveAction(),
-            fn (MediaPicker $component): Action => $component->getRemoveMediaItemAction(),
-        ]);
-
-        $this->afterStateHydrated(static function (MediaPicker $component, $state) {
-            if (is_array($state)) {
-                $component->state($state);
-            }
-        });
-
-        $this->dehydrated(false);
-
-        $this->saveRelationshipsUsing(static function (MediaPicker $component, $record) {
-            // This will be handled by your custom save logic
-        });
-    }
-
-    public function getBrowseAction(): Action
-    {
-        return Action::make('browse')
-            ->label('مرور رسانه‌ها')
-            ->icon('heroicon-o-photo')
-            ->modalHeading('انتخاب رسانه')
-            ->modalWidth('7xl')
-            ->modalContent(view('filament.forms.components.media-picker-modal', [
-                'component' => $this,
-            ]))
-            ->modalSubmitAction(false)
-            ->modalCancelActionLabel('بستن')
-            ->closeModalByClickingAway(false);
-    }
-
-    public function getRemoveAction(): Action
-    {
-        return Action::make('remove')
-            ->label('حذف همه')
-            ->icon('heroicon-o-x-mark')
-            ->color('danger')
-            ->outlined()
-            ->requiresConfirmation()
-            ->modalHeading('حذف همه رسانه‌ها')
-            ->modalDescription('آیا از حذف تمام رسانه‌های انتخاب شده اطمینان دارید؟')
-            ->modalSubmitActionLabel('بله، حذف شود')
-            ->modalCancelActionLabel('انصراف')
-            ->action(function (MediaPicker $component) {
-                $component->state($component->isMultiple() ? [] : null);
-            });
-    }
-
-    public function getRemoveMediaItemAction(): Action
-    {
-        return Action::make('removeMediaItem')
-            ->label('حذف')
-            ->icon('heroicon-m-x-mark')
-            ->color('danger')
-            ->size('sm')
-            ->iconButton()
-            ->requiresConfirmation()
-            ->modalHeading('حذف رسانه')
-            ->modalDescription('آیا از حذف این رسانه اطمینان دارید؟')
-            ->modalSubmitActionLabel('بله، حذف شود')
-            ->modalCancelActionLabel('انصراف')
-            ->action(function (MediaPicker $component, array $arguments) {
-                $mediaId = $arguments['mediaId'] ?? null;
-                if (!$mediaId) {
-                    return;
-                }
-
-                $currentState = $component->getState();
-                if ($component->isMultiple() && is_array($currentState)) {
-                    $component->state(array_values(array_diff($currentState, [$mediaId])));
-                } elseif (!$component->isMultiple() && $currentState === $mediaId) {
-                    $component->state(null);
-                }
-            });
-    }
-
-    public function getSelectedMedia()
+    public function getSelectedMedia(): Collection
     {
         $state = $this->getState();
 
@@ -186,15 +80,113 @@ class MediaPicker extends Field
             return collect();
         }
 
-        $ids = is_array($state) ? $state : [$state];
+        // Parse JSON string if needed
+        if (is_string($state)) {
+            $decoded = json_decode($state, true);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                $state = $decoded;
+            }
+        }
 
-        return Media::whereIn('id', $ids)->get();
+        // Handle both single and multiple selections
+        $mediaIds = $this->isMultiple
+            ? (is_array($state) ? $state : [$state])
+            : (is_array($state) ? $state : [$state]);
+
+        // Filter out null/empty values
+        $mediaIds = array_filter($mediaIds, fn($id) => !empty($id) && is_numeric($id));
+
+        if (empty($mediaIds)) {
+            return collect();
+        }
+
+        // Convert to array of integers
+        $mediaIds = array_map('intval', $mediaIds);
+
+        // Get media and sort in PHP to maintain order (database-agnostic)
+        $media = Media::whereIn('id', $mediaIds)->get();
+
+        // Sort by the order in $mediaIds array
+        return $media->sortBy(function ($item) use ($mediaIds) {
+            return array_search($item->id, $mediaIds);
+        })->values();
     }
 
-
-    public function getMediaUrl($mediaId): ?string
+    protected function setUp(): void
     {
-        $media = Media::find($mediaId);
-        return $media?->getUrl();
+        parent::setUp();
+
+        $this->registerActions([
+            fn(): Action => $this->getBrowseAction(),
+            fn(): Action => $this->getRemoveAction(),
+        ]);
+
+        // Ensure state is properly initialized when loading from database
+        $this->afterStateHydrated(function (MediaPicker $component, $state) {
+            if ($state === null) {
+                return;
+            }
+
+            // Parse JSON string from database
+            if (is_string($state)) {
+                $decoded = json_decode($state, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $state = $decoded;
+                }
+            }
+
+            // Normalize state to ensure it's in the correct format
+            if (!$component->isMultiple() && is_array($state)) {
+                $component->state($state[0] ?? null);
+            } elseif ($component->isMultiple() && !is_array($state)) {
+                $component->state([$state]);
+            } else {
+                $component->state($state);
+            }
+        });
+
+        // Ensure state is properly saved to database
+        $this->dehydrateStateUsing(function ($state) {
+            if (empty($state)) {
+                return null;
+            }
+
+            // Ensure proper format
+            if ($this->isMultiple()) {
+                return is_array($state) ? $state : [$state];
+            }
+
+            return is_array($state) ? ($state[0] ?? null) : $state;
+        });
+    }
+
+    protected function getBrowseAction(): Action
+    {
+        return Action::make('browse')
+            ->label('مرور رسانه')
+            ->icon('heroicon-o-folder-open')
+            ->color('primary')
+            ->modalHeading('انتخاب رسانه')
+            ->modalWidth('7xl')
+            ->modalContent(fn() => view('filament.forms.components.media-picker-modal', [
+                'component' => $this,
+            ]))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('بستن')
+            ->closeModalByClickingAway(false);
+    }
+
+    protected function getRemoveAction(): Action
+    {
+        return Action::make('remove')
+            ->label('حذف همه')
+            ->icon('heroicon-o-trash')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading('حذف همه رسانه‌ها')
+            ->modalDescription('آیا مطمئن هستید که می‌خواهید همه رسانه‌های انتخاب شده را حذف کنید؟')
+            ->action(function () {
+                $this->state($this->isMultiple ? [] : null);
+            });
     }
 }

@@ -35,7 +35,7 @@ class CommentResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'محتوا';
+        return 'مدیریت محتوا';
     }
 
     public static function form(Schema $form): Schema
@@ -227,7 +227,7 @@ class CommentResource extends Resource
             ->defaultSort('created_at', 'desc');
     }
 
-    
+
 
     public static function getPages(): array
     {

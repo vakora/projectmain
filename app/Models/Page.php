@@ -62,7 +62,7 @@ use Filament\Forms\Components\RichEditor\FileAttachmentProviders\SpatieMediaLibr
  *
  * @mixin \Illuminate\Database\Eloquent\Builder
  */
-class Page extends Model implements  HasRichContent , HasMedia
+class Page extends Model implements HasRichContent, HasMedia
 {
     use InteractsWithMedia;
     use HasFactory, LogsActivity, SoftDeletes, InteractsWithRichContent;
@@ -78,6 +78,7 @@ class Page extends Model implements  HasRichContent , HasMedia
         'content',
         'excerpt',
         'featured_image',
+        'galleries',
         'template',
         'status',
         'published_at',
@@ -94,6 +95,7 @@ class Page extends Model implements  HasRichContent , HasMedia
         'author_id' => 'integer',
         'order' => 'integer',
         'published_at' => 'datetime',
+        'galleries' => 'array',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
@@ -110,14 +112,14 @@ class Page extends Model implements  HasRichContent , HasMedia
         parent::boot();
     }
 
-  public function registerMediaCollections(): void
+    public function registerMediaCollections(): void
     {
         $this->addMediaCollection('featured_images')
             ->useDisk('public')
             ->singleFile(); // Only one featured image
 
     }
-     /**
+    /**
      * Register media conversions
      */
     public function registerMediaConversions(\Spatie\MediaLibrary\MediaCollections\Models\Media $media = null): void
@@ -135,6 +137,39 @@ class Page extends Model implements  HasRichContent , HasMedia
     // ========================================
     // RELATIONSHIPS
     // ========================================
+
+
+
+    /**
+     * Get the featured image media
+     */
+    public function featuredImage(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'featured_image_id');
+    }
+
+    /**
+     * Get all gallery media items
+     */
+    public function getGalleryMediaAttribute()
+    {
+        if (empty($this->galleries)) {
+            return collect();
+        }
+
+        $mediaIds = is_array($this->galleries) ? $this->galleries : json_decode($this->galleries, true);
+
+        if (empty($mediaIds)) {
+            return collect();
+        }
+
+        // Get media and maintain order
+        $media = Media::whereIn('id', $mediaIds)->get();
+
+        return $media->sortBy(function ($item) use ($mediaIds) {
+            return array_search($item->id, $mediaIds);
+        })->values();
+    }
 
     /**
      * Get the author of the page.

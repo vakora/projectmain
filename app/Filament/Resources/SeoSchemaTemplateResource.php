@@ -35,7 +35,7 @@ class SeoSchemaTemplateResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'تنظیمات';
+        return 'مدیریت سئو';
     }
 
     public static function getNavigationIcon(): ?string

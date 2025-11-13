@@ -19,7 +19,9 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             ProvinceAndCitySeeder::class,
             VendorSeeder::class,
-            ProductFeaturesSeeder::class,
+            RoleSeeder::class,
+            PermissionSeeder::class,
+            //ProductFeaturesSeeder::class,
 
         ]);
     }

@@ -4,148 +4,133 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\TicketResource\Pages;
 use App\Filament\Resources\TicketResource\RelationManagers;
+use App\Helpers\TicketHelper;
 use App\Models\Ticket;
-use App\Models\User;
-use App\Models\Vendor;
 use Filament\Forms;
+use Filament\Actions;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Filament\Actions;
 use Illuminate\Database\Eloquent\Builder;
+
 
 class TicketResource extends Resource
 {
     protected static ?string $model = Ticket::class;
 
-    public static function getNavigationIcon(): ?string
-    {
-        return 'heroicon-o-chat-bubble-left-right';
-    }
-
     protected static ?string $navigationLabel = 'تیکت‌ها';
-
     protected static ?string $modelLabel = 'تیکت';
-
     protected static ?string $pluralModelLabel = 'تیکت‌ها';
+    protected static ?int $navigationSort = 5;
+
 
     public static function getNavigationGroup(): ?string
     {
-        return 'پشتیبانی';
+        return 'پشتیبانی کاربران';
     }
 
     public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('اطلاعات تیکت')
+                Section::make('اطلاعات تیکت')
                     ->schema([
-                        Forms\Components\TextInput::make('ticket_number')
-                            ->label('شماره تیکت')
-                            ->unique(table: Ticket::class, ignoreRecord: true)
-                            ->maxLength(50)
-                            ->required()
-                            ->helperText('شماره تیکت به صورت خودکار تولید می‌شود')
-                            ->validationMessages([
-                                'unique' => 'شماره تیکت قبلاً ثبت شده است.',
-                            ]),
+                        Grid::make(3)
+                            ->schema([
+                                Forms\Components\TextInput::make('ticket_number')
+                                    ->label('شماره تیکت')
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->visible(fn($record) => $record !== null)
+                                    ->default(fn() => 'خودکار'),
 
-                        Forms\Components\Select::make('user_id')
-                            ->label('کاربر')
-                            ->relationship('user', 'name')
-                            ->searchable()
-                            ->preload()
-                            ->required()
-                            ->validationMessages([
-                                'required' => 'انتخاب کاربر الزامی است.',
-                            ]),
+                                TextEntry::make('user_info')
+                                    ->label('کاربر')
+                                    ->state(function ($record) {
+                                        if (!$record) {
+                                            $user = auth()->user();
+                                            $badge = $user?->isVendor() ? ' 🏪 (فروشنده)' : '';
+                                            return ($user?->name ?? 'نامشخص') . $badge;
+                                        }
+                                        $user = $record->user;
+                                        $badge = $user?->isVendor() ? ' 🏪 (فروشنده)' : '';
+                                        return ($user?->name ?? 'نامشخص') . $badge;
+                                    })
+                                    ->visible(fn($record) => $record !== null),
 
-                        Forms\Components\Select::make('vendor_id')
-                            ->label('فروشنده')
-                            ->relationship('vendor', 'shop_name')
-                            ->searchable()
-                            ->preload()
-                            ->helperText('در صورت نیاز به پشتیبانی فروشنده'),
+                                Forms\Components\Select::make('department')
+                                    ->label('دپارتمان')
+                                    ->options(fn() => TicketHelper::getDepartmentOptions())
+                                    ->required()
+                                    ->searchable()
+                                    ->helperText('دپارتمان مربوط به تیکت را انتخاب کنید'),
 
-                        Forms\Components\Select::make('department')
-                            ->label('دپارتمان')
-                            ->options([
-                                'support' => 'پشتیبانی',
-                                'technical' => 'فنی',
-                                'financial' => 'مالی',
-                                'complaint' => 'شکایت',
-                            ])
-                            ->required()
-                            ->native(false)
-                            ->validationMessages([
-                                'required' => 'انتخاب دپارتمان الزامی است.',
+                                Forms\Components\Select::make('priority')
+                                    ->label('اولویت')
+                                    ->options([
+                                        'low' => 'کم',
+                                        'medium' => 'متوسط',
+                                        'high' => 'بالا',
+                                        'urgent' => 'فوری',
+                                    ])
+                                    ->default('medium')
+                                    ->required()
+                                    ->native(false),
+
+                                Forms\Components\Select::make('status')
+                                    ->label('وضعیت')
+                                    ->options([
+                                        'open' => 'باز',
+                                        'in_progress' => 'در حال پیگیری',
+                                        'waiting_customer' => 'در انتظار مشتری',
+                                        'resolved' => 'حل شده',
+                                        'closed' => 'بسته شده',
+                                    ])
+                                    ->default('open')
+                                    ->required()
+                                    ->native(false),
+
+                                Forms\Components\Select::make('assigned_to')
+                                    ->label('تخصیص به')
+                                    ->options(fn() => TicketHelper::getAssignableUsers())
+                                    ->searchable()
+                                    ->helperText('این تیکت به کاربر انتخابی ارجاع می‌شود')
+                                    ->nullable(),
                             ]),
 
                         Forms\Components\TextInput::make('subject')
                             ->label('موضوع')
                             ->required()
                             ->maxLength(500)
-                            ->validationMessages([
-                                'required' => 'موضوع الزامی است.',
-                            ]),
+                            ->placeholder('موضوع تیکت را وارد کنید')
+                            ->columnSpanFull(),
 
-                        Forms\Components\Select::make('priority')
-                            ->label('اولویت')
-                            ->options([
-                                'low' => 'کم',
-                                'medium' => 'متوسط',
-                                'high' => 'بالا',
-                                'urgent' => 'فوری',
-                            ])
-                            ->default('medium')
+                        // ⭐ پیام اولیه فقط در زمان ایجاد
+                        Forms\Components\RichEditor::make('initial_message')
+                            ->label('پیام اولیه')
+                            ->placeholder('توضیحات مشکل یا درخواست خود را بنویسید...')
                             ->required()
-                            ->native(false)
-                            ->validationMessages([
-                                'required' => 'انتخاب اولویت الزامی است.',
-                            ]),
+                            ->visible(fn($record) => $record === null)
+                            ->dehydrated(false)
+                            ->columnSpanFull(),
 
-                        Forms\Components\Select::make('status')
-                            ->label('وضعیت')
-                            ->options([
-                                'open' => 'باز',
-                                'in_progress' => 'در حال پیگیری',
-                                'waiting_customer' => 'در انتظار مشتری',
-                                'resolved' => 'حل شده',
-                                'closed' => 'بسته شده',
-                            ])
-                            ->default('open')
-                            ->required()
-                            ->native(false)
-                            ->validationMessages([
-                                'required' => 'انتخاب وضعیت الزامی است.',
-                            ]),
-                    ])
-                    ->columns(2),
-
-                Forms\Components\Section::make('تخصیص و بستن')
-                    ->schema([
-                        Forms\Components\Select::make('assigned_to')
-                            ->label('تخصیص داده شده به')
-                            ->relationship('assignedTo', 'name')
-                            ->searchable()
-                            ->preload()
-                            ->helperText('کاربری که این تیکت را پیگیری می‌کند'),
-
-                        Forms\Components\Select::make('closed_by')
-                            ->label('بسته شده توسط')
-                            ->relationship('closedBy', 'name')
-                            ->searchable()
-                            ->preload()
-                            ->helperText('کاربری که تیکت را بسته است'),
-
-                        Forms\Components\DateTimePicker::make('closed_at')
-                            ->label('تاریخ بستن')
-                            ->helperText('تاریخی که تیکت بسته شده است'),
-                    ])
-                    ->columns(2)
-                    ->collapsible(),
+                        Forms\Components\Placeholder::make('closed_info')
+                            ->label('اطلاعات بستن تیکت')
+                            ->content(function ($record) {
+                                if (!$record || !$record->closed_at) {
+                                    return 'تیکت هنوز بسته نشده';
+                                }
+                                $closedBy = $record->closedBy?->name ?? 'نامشخص';
+                                $closedAt = $record->closed_at->format('Y/m/d H:i');
+                                return "بسته شده توسط {$closedBy} در تاریخ {$closedAt}";
+                            })
+                            ->visible(fn($record) => $record && $record->closed_at)
+                            ->columnSpanFull(),
+                    ]),
             ]);
     }
 
@@ -158,56 +143,43 @@ class TicketResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->copyable()
-                    ->copyMessage('شماره تیکت کپی شد!')
-                    ->copyMessageDuration(1500),
+                    ->badge()
+                    ->color('info'),
 
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('کاربر')
                     ->searchable()
                     ->sortable()
-                    ->limit(30),
-
-                Tables\Columns\TextColumn::make('vendor.shop_name')
-                    ->label('فروشنده')
-                    ->searchable()
-                    ->sortable()
-                    ->limit(30),
-
-                Tables\Columns\TextColumn::make('department')
-                    ->label('دپارتمان')
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'support' => 'info',
-                        'technical' => 'warning',
-                        'financial' => 'success',
-                        'complaint' => 'danger',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'support' => 'پشتیبانی',
-                        'technical' => 'فنی',
-                        'financial' => 'مالی',
-                        'complaint' => 'شکایت',
-                        default => $state,
-                    })
-                    ->sortable(),
+                    ->color(fn($record) => $record->user?->isVendor() ? 'purple' : 'gray')
+                    ->formatStateUsing(fn($record) =>
+                        $record->user?->name .
+                        ($record->user?->isVendor() ? ' (فروشنده)' : '')
+                    ),
 
                 Tables\Columns\TextColumn::make('subject')
                     ->label('موضوع')
                     ->searchable()
-                    ->limit(50),
+                    ->limit(50)
+                    ->tooltip(fn($record) => $record->subject),
+
+                Tables\Columns\TextColumn::make('department')
+                    ->label('دپارتمان')
+                    ->badge()
+                    ->color(fn(string $state): string => TicketHelper::getDepartmentColor($state))
+                    ->sortable(),
 
                 Tables\Columns\TextColumn::make('priority')
                     ->label('اولویت')
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
+                    ->color(fn(string $state): string => match ($state) {
                         'low' => 'gray',
                         'medium' => 'info',
                         'high' => 'warning',
                         'urgent' => 'danger',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
                         'low' => 'کم',
                         'medium' => 'متوسط',
                         'high' => 'بالا',
@@ -219,7 +191,7 @@ class TicketResource extends Resource
                 Tables\Columns\TextColumn::make('status')
                     ->label('وضعیت')
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
+                    ->color(fn(string $state): string => match ($state) {
                         'open' => 'info',
                         'in_progress' => 'warning',
                         'waiting_customer' => 'secondary',
@@ -227,7 +199,7 @@ class TicketResource extends Resource
                         'closed' => 'gray',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
                         'open' => 'باز',
                         'in_progress' => 'در حال پیگیری',
                         'waiting_customer' => 'در انتظار مشتری',
@@ -238,41 +210,24 @@ class TicketResource extends Resource
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('assignedTo.name')
-                    ->label('تخصیص داده شده')
-                    ->searchable()
-                    ->limit(25),
+                    ->label('تخصیص داده شده به')
+                    ->default('ندارد')
+                    ->badge()
+                    ->color('warning'),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('تاریخ ایجاد')
                     ->dateTime('Y/m/d H:i')
                     ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(isToggledHiddenByDefault: false),
 
                 Tables\Columns\TextColumn::make('updated_at')
-                    ->label('تاریخ ویرایش')
+                    ->label('آخرین به‌روزرسانی')
                     ->dateTime('Y/m/d H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('department')
-                    ->label('دپارتمان')
-                    ->options([
-                        'support' => 'پشتیبانی',
-                        'technical' => 'فنی',
-                        'financial' => 'مالی',
-                        'complaint' => 'شکایت',
-                    ]),
-
-                Tables\Filters\SelectFilter::make('priority')
-                    ->label('اولویت')
-                    ->options([
-                        'low' => 'کم',
-                        'medium' => 'متوسط',
-                        'high' => 'بالا',
-                        'urgent' => 'فوری',
-                    ]),
-
                 Tables\Filters\SelectFilter::make('status')
                     ->label('وضعیت')
                     ->options([
@@ -281,26 +236,36 @@ class TicketResource extends Resource
                         'waiting_customer' => 'در انتظار مشتری',
                         'resolved' => 'حل شده',
                         'closed' => 'بسته شده',
-                    ]),
+                    ])
+                    ->multiple(),
 
-                Tables\Filters\SelectFilter::make('user')
-                    ->label('کاربر')
-                    ->relationship('user', 'name')
-                    ->searchable()
-                    ->preload(),
+                Tables\Filters\SelectFilter::make('priority')
+                    ->label('اولویت')
+                    ->options([
+                        'low' => 'کم',
+                        'medium' => 'متوسط',
+                        'high' => 'بالا',
+                        'urgent' => 'فوری',
+                    ])
+                    ->multiple(),
 
-                Tables\Filters\SelectFilter::make('vendor')
-                    ->label('فروشنده')
-                    ->relationship('vendor', 'shop_name')
-                    ->searchable()
-                    ->preload(),
+                Tables\Filters\SelectFilter::make('department')
+                    ->label('دپارتمان')
+                    ->options(fn() => TicketHelper::getDepartmentOptions())
+                    ->multiple(),
+
+                Tables\Filters\Filter::make('assigned')
+                    ->label('تخصیص داده شده')
+                    ->query(fn(Builder $query): Builder => $query->whereNotNull('assigned_to')),
+
+                Tables\Filters\Filter::make('unassigned')
+                    ->label('تخصیص داده نشده')
+                    ->query(fn(Builder $query): Builder => $query->whereNull('assigned_to')),
             ])
             ->recordActions([
-                Actions\ActionGroup::make([
-                    Actions\ViewAction::make(),
-                    Actions\EditAction::make(),
-                    Actions\DeleteAction::make(),
-                ])
+                Actions\ViewAction::make(),
+                Actions\EditAction::make(),
+                Actions\DeleteAction::make(),
             ])
             ->toolbarActions([
                 Actions\BulkActionGroup::make([
@@ -314,7 +279,6 @@ class TicketResource extends Resource
     {
         return [
             RelationManagers\TicketMessagesRelationManager::class,
-            RelationManagers\TicketAttachmentsRelationManager::class,
         ];
     }
 
@@ -322,14 +286,10 @@ class TicketResource extends Resource
     {
         return [
             'index' => Pages\ListTickets::route('/'),
-            'create' => Pages\CreateTicket::route('/create'),
             'view' => Pages\ViewTicket::route('/{record}'),
             'edit' => Pages\EditTicket::route('/{record}/edit'),
+            // ⭐ حذف مسیر create
+            'create' => Pages\CreateTicket::route('/create'),
         ];
-    }
-
-    public static function getEloquentQuery(): Builder
-    {
-        return parent::getEloquentQuery();
     }
 }
