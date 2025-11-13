@@ -173,7 +173,10 @@ class MediaPicker extends Field
             ]))
             ->modalSubmitAction(false)
             ->modalCancelActionLabel('بستن')
-            ->closeModalByClickingAway(false);
+            ->closeModalByClickingAway(false)
+            ->extraModalWindowAttributes([
+                'x-on:close-media-picker-modal.window' => 'close()',
+            ]);
     }
 
     protected function getRemoveAction(): Action

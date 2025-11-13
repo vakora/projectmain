@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\VoipWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;

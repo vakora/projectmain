@@ -50,7 +50,6 @@ class MediaPickerModal extends Component
         }
 
         if ($initialState) {
-            // Decode JSON if needed
             if (is_string($initialState)) {
                 $decoded = json_decode($initialState, true);
                 if (json_last_error() === JSON_ERROR_NONE) {
@@ -58,7 +57,6 @@ class MediaPickerModal extends Component
                 }
             }
 
-            // Normalize
             if ($isMultiple && is_array($initialState)) {
                 $this->selectedMedia = collect($initialState)
                     ->flatten()
@@ -120,7 +118,6 @@ class MediaPickerModal extends Component
             return;
         }
 
-        // Ensure integers
         $selectedData = array_map('intval', $this->selectedMedia);
         $selectedData = $this->isMultiple ? $selectedData : $selectedData[0];
 
@@ -133,8 +130,9 @@ class MediaPickerModal extends Component
             ->title('رسانه با موفقیت انتخاب شد')
             ->send();
 
-        // Close modal using Filament's built-in method
-        $this->dispatch('close-modal', id: 'browse');
+        // IMPORTANT: Dispatch JavaScript event to close modal
+        // This will be caught by Alpine.js in the view
+        $this->js('$dispatch("close-media-picker-modal")');
     }
 
     public function toggleUploadForm()

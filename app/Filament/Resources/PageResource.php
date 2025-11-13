@@ -8,6 +8,8 @@ use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\CallToActio
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\HeroBlock;
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\ImageGalleryBlock;
 use App\Filament\Forms\Components\RichEditor\RichContentCustomBlocks\ProductSliderBlock;
+use App\Filament\Forms\Components\RichEditor\Plugins\MediaPickerRichContentPlugin;
+
 use App\Filament\Resources\PageResource\Pages;
 use App\Forms\Components\MediaRichEditor;
 use App\Models\Page;
@@ -110,18 +112,14 @@ class PageResource extends Resource
                                                     ->rows(3)
                                                     ->columnSpanFull(),
 
-                                                CustomRichEditor::make('content')
-                                                    ->label('محتوا')
-                                                    ->columnSpanFull()
-                                                    ->fileAttachmentsDirectory('pages/attachments')
-                                                    ->mediaPicker() // Enable media picker button
-                                                    ->mediaCollection('pages') // Set media collection
-                                                    ->required(),
 
                                                 RichEditor::make('content')
                                                     ->label('محتوا')
                                                     ->required()
                                                     ->columnSpanFull()
+                                                    ->plugins([
+                                                        MediaPickerRichContentPlugin::make(),
+                                                    ])
                                                     ->customBlocks([
                                                         HeroBlock::class,
                                                         // Add more custom blocks here
@@ -152,7 +150,7 @@ class PageResource extends Resource
                                                         ['h2', 'h3', 'alignStart', 'alignCenter', 'alignEnd', 'horizontalRule', 'customBlocks'],
                                                         ['blockquote', 'codeBlock', 'bulletList', 'orderedList'],
                                                         ['table', 'attachFiles'], // The `customBlocks` and `mergeTags` tools are also added here if those features are used.
-                                                        ['undo', 'redo'],
+                                                        ['undo', 'redo', 'mediaPicker'],
                                                     ])->floatingToolbars([
                                                         'paragraph' => [
                                                             'bold',

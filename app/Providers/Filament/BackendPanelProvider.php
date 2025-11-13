@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\CustomLogin;
 use App\Filament\Pages\ManageSettings;
 use App\Filament\Widgets\LatestOrdersWidget;
 use App\Filament\Widgets\OrderStatsWidget;
@@ -34,22 +35,19 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 class BackendPanelProvider extends PanelProvider
 {
 
-
     public function panel(Panel $panel): Panel
     {
         return $panel
             ->default()
             ->id('backend')
             ->path('backend')
-            ->login()
+
+            ->login(CustomLogin::class)
             ->colors([
                 'primary' => Color::Amber,
             ])
-
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
-
-
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

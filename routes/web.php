@@ -102,3 +102,21 @@ Route::middleware(['web', 'auth'])->prefix('admin/media')->group(function () {
         ]);
     });
 });
+
+
+Route::post('/api/media/by-ids', function () {
+    $ids = request()->input('ids', []);
+    $media = Media::whereIn('id', $ids)->get();
+
+    return response()->json([
+        'media' => $media->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'file_name' => $item->file_name,
+                'mime_type' => $item->mime_type,
+                'size' => $item->size,
+                'url' => $item->getUrl(),
+            ];
+        }),
+    ]);
+})->middleware(['web']);
